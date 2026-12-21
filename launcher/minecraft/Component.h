@@ -67,8 +67,6 @@ class Component : public QObject, public ProblemProvider {
     bool isVersionChangeable() const;
 
     // DEPRECATED: explicit numeric order values, used for loading old non-component config. TODO: refactor and move to migration code
-    void setOrder(int order);
-    int getOrder();
 
     QString getID();
     QString getName();

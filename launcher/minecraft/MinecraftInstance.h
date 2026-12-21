@@ -86,7 +86,6 @@ class MinecraftInstance : public BaseInstance {
     QString worldDir() const;
     QString resourcesDir() const;
     QDir jarmodsPath() const;
-    QDir librariesPath() const;
     QString instanceConfigFolder() const override;
 
     // Path to the instance's minecraft directory.
@@ -130,7 +129,6 @@ class MinecraftInstance : public BaseInstance {
     /// get arguments passed to java
     QStringList javaArguments();
     QString getLauncher();
-    bool shouldApplyOnlineFixes();
 
     /// get variables for launch command variable substitution/environment
     QMap<QString, QString> getVariables() override;
@@ -141,7 +139,6 @@ class MinecraftInstance : public BaseInstance {
 
     QStringList getLogFileSearchPaths() override;
 
-    QString getStatusbarDescription() override;
 
     // FIXME: remove
     virtual QStringList getClassPath();

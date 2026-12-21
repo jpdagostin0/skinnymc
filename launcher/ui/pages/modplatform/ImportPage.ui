@@ -67,16 +67,6 @@
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QLabel" name="label_4">
-       <property name="text">
-        <string>- Technic modpacks (ZIP)</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignCenter</set>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item row="5" column="0" colspan="2">

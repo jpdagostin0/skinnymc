@@ -44,17 +44,16 @@
 #include <QScrollBar>
 #include <QTimer>
 
+#include "ui/PopupWindow.h"
 #include "ui/widgets/PageContainer.h"
 
 #include "InstancePageProvider.h"
-
-#include "icons/IconList.h"
 
 InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : QMainWindow(parent), m_instance(instance)
 {
     setAttribute(Qt::WA_DeleteOnClose);
 
-    auto icon = APPLICATION->icons()->getIcon(m_instance->iconKey());
+    auto icon = APPLICATION->logo();
     QString windowTitle = tr("Console window for ") + m_instance->name();
 
     // Set window properties
@@ -78,11 +77,6 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         auto horizontalLayout = new QHBoxLayout(this);
         horizontalLayout->setObjectName(QStringLiteral("horizontalLayout"));
         horizontalLayout->setContentsMargins(0, 0, 6, 6);
-
-        auto btnHelp = new QPushButton(this);
-        btnHelp->setText(tr("Help"));
-        horizontalLayout->addWidget(btnHelp);
-        connect(btnHelp, &QPushButton::clicked, m_container, &PageContainer::help);
 
         auto spacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);
         horizontalLayout->addSpacerItem(spacer);
@@ -119,7 +113,6 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
 
         m_container->addButtons(horizontalLayout);
 
-        connect(m_instance, &BaseInstance::profilerChanged, this, &InstanceWindow::updateButtons);
         connect(APPLICATION, &Application::globalSettingsApplied, this, &InstanceWindow::updateButtons);
     }
 
@@ -149,6 +142,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         static_cast<ManagedPackPage*>(m_container->getPage("managed_pack"))->setInstanceWindow(this);
     }
 
+    PopupWindow::attach(this, parent);
     show();
 }
 

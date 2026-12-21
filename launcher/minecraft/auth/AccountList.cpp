@@ -35,7 +35,6 @@
 
 #include "AccountList.h"
 #include "AccountData.h"
-#include "tasks/Task.h"
 
 #include <QDir>
 #include <QFile>
@@ -46,25 +45,17 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QTextStream>
-#include <QTimer>
 #include "Json.h"
 
 #include <QDebug>
 
 #include <FileSystem.h>
 #include <QSaveFile>
+#include "ui/Icons.h"
 
 enum AccountListVersion { MojangMSA = 3 };
 
-AccountList::AccountList(QObject* parent) : QAbstractListModel(parent)
-{
-    m_refreshTimer = new QTimer(this);
-    m_refreshTimer->setSingleShot(true);
-    connect(m_refreshTimer, &QTimer::timeout, this, &AccountList::fillQueue);
-    m_nextTimer = new QTimer(this);
-    m_nextTimer->setSingleShot(true);
-    connect(m_nextTimer, &QTimer::timeout, this, &AccountList::tryNext);
-}
+AccountList::AccountList(QObject* parent) : QAbstractListModel(parent) {}
 
 AccountList::~AccountList() noexcept {}
 
@@ -106,7 +97,6 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
 
     // hook up notifications for changes in the account
     connect(account.get(), &MinecraftAccount::changed, this, &AccountList::accountChanged);
-    connect(account.get(), &MinecraftAccount::activityChanged, this, &AccountList::accountActivityChanged);
 
     // override/replace existing account with the same profileId
     auto profileId = account->profileId();
@@ -226,27 +216,6 @@ void AccountList::accountChanged()
     onListChanged();
 }
 
-void AccountList::accountActivityChanged(bool active)
-{
-    MinecraftAccount* account = qobject_cast<MinecraftAccount*>(sender());
-    bool found = false;
-    for (int i = 0; i < count(); i++) {
-        if (at(i).get() == account) {
-            emit dataChanged(index(i), index(i, columnCount(QModelIndex()) - 1));
-            found = true;
-            break;
-        }
-    }
-    if (found) {
-        emit listActivityChanged();
-        if (active) {
-            beginActivity();
-        } else {
-            endActivity();
-        }
-    }
-}
-
 void AccountList::onListChanged()
 {
     if (m_autosave)
@@ -317,7 +286,7 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
                 if (!face.isNull()) {
                     return face;
                 } else {
-                    return QIcon::fromTheme("noaccount").pixmap(24, 24);
+                    return Icons::get("noaccount").pixmap(24, 24);
                 }
             }
 
@@ -484,8 +453,7 @@ bool AccountList::loadV3(QJsonObject& root)
                 }
             }
             connect(account.get(), &MinecraftAccount::changed, this, &AccountList::accountChanged);
-            connect(account.get(), &MinecraftAccount::activityChanged, this, &AccountList::accountActivityChanged);
-            m_accounts.append(account);
+                    m_accounts.append(account);
             if (accountObj.value("active").toBool(false)) {
                 m_defaultAccount = account;
             }
@@ -571,133 +539,5 @@ void AccountList::setListFilePath(QString path, bool autosave)
 
 bool AccountList::anyAccountIsValid()
 {
-    for (auto account : m_accounts) {
-        if (account->ownsMinecraft()) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void AccountList::fillQueue()
-{
-    if (m_defaultAccount && m_defaultAccount->shouldRefresh()) {
-        auto idToRefresh = m_defaultAccount->internalId();
-        m_refreshQueue.push_back(idToRefresh);
-        qDebug() << "AccountList: Queued default account with internal ID" << idToRefresh << "to refresh first";
-    }
-
-    for (int i = 0; i < count(); i++) {
-        auto account = at(i);
-        if (account == m_defaultAccount) {
-            continue;
-        }
-
-        if (account->shouldRefresh()) {
-            auto idToRefresh = account->internalId();
-            queueRefresh(idToRefresh);
-        }
-    }
-    tryNext();
-}
-
-void AccountList::requestRefresh(QString accountId)
-{
-    auto index = m_refreshQueue.indexOf(accountId);
-    if (index != -1) {
-        m_refreshQueue.removeAt(index);
-    }
-    m_refreshQueue.push_front(accountId);
-    m_explicitRefreshes.insert(accountId);
-    qDebug() << "AccountList: Pushed account with internal ID" << accountId << "to the front of the queue";
-    if (!isActive()) {
-        tryNext();
-    }
-}
-
-void AccountList::queueRefresh(QString accountId)
-{
-    if (m_refreshQueue.indexOf(accountId) != -1) {
-        return;
-    }
-    m_refreshQueue.push_back(accountId);
-    qDebug() << "AccountList: Queued account with internal ID" << accountId << "to refresh";
-}
-
-void AccountList::tryNext()
-{
-    while (m_refreshQueue.length()) {
-        auto accountId = m_refreshQueue.front();
-        m_refreshQueue.pop_front();
-        bool found = false;
-        for (int i = 0; i < count(); i++) {
-            auto account = at(i);
-            if (account->internalId() == accountId) {
-                found = true;
-                bool wasRequested = m_explicitRefreshes.remove(accountId);
-                if (!wasRequested && !account->shouldRefresh()) {
-                    // Account no longer needs refreshing, skip it.
-                    qDebug() << "RefreshSchedule: Skipping account" << account->profileName() << "with internal ID" << accountId
-                             << "(no longer needs refresh)";
-                    break;
-                }
-                m_currentTask = account->refresh();
-                if (m_currentTask) {
-                    connect(m_currentTask.get(), &Task::succeeded, this, &AccountList::authSucceeded);
-                    connect(m_currentTask.get(), &Task::failed, this, &AccountList::authFailed);
-                    m_currentTask->start();
-                    qDebug() << "RefreshSchedule: Processing account" << account->profileName() << "with internal ID" << accountId;
-                    return;
-                }
-                break;
-            }
-        }
-        if (!found) {
-            m_explicitRefreshes.remove(accountId);
-            qDebug() << "RefreshSchedule: Account with internal ID" << accountId << "not found.";
-        }
-    }
-    // if we get here, no account needed refreshing. Schedule refresh in an hour.
-    m_refreshTimer->start(1000 * 3600);
-}
-
-void AccountList::authSucceeded()
-{
-    qDebug() << "RefreshSchedule: Background account refresh succeeded";
-    m_currentTask.reset();
-    m_nextTimer->start(1000 * 20);
-}
-
-void AccountList::authFailed(QString reason)
-{
-    qDebug() << "RefreshSchedule: Background account refresh failed:" << reason;
-    m_currentTask.reset();
-    m_nextTimer->start(1000 * 20);
-}
-
-bool AccountList::isActive() const
-{
-    return m_activityCount != 0;
-}
-
-void AccountList::beginActivity()
-{
-    bool activating = m_activityCount == 0;
-    m_activityCount++;
-    if (activating) {
-        emit activityChanged(true);
-    }
-}
-
-void AccountList::endActivity()
-{
-    if (m_activityCount == 0) {
-        qWarning() << "Activity count would become below zero";
-        return;
-    }
-    bool deactivating = m_activityCount == 1;
-    m_activityCount--;
-    if (deactivating) {
-        emit activityChanged(false);
-    }
+    return !m_accounts.isEmpty();
 }

@@ -82,13 +82,3 @@ void ChooseProviderDialog::addProviders()
     }
 }
 
-void ChooseProviderDialog::disableInput()
-{
-    for (auto& btn : m_providers.buttons())
-        btn->setEnabled(false);
-
-    ui->skipOneButton->setEnabled(false);
-    ui->skipAllButton->setEnabled(false);
-    ui->confirmOneButton->setEnabled(false);
-    ui->confirmAllButton->setEnabled(false);
-}

@@ -13,6 +13,7 @@
 #include <QtMath>
 #include <memory>
 #include <utility>
+#include "ui/Icons.h"
 
 namespace Flame {
 
@@ -52,7 +53,7 @@ QVariant ListModel::data(const QModelIndex& index, int role) const
             if (m_logoMap.contains(pack->logoName)) {
                 return (m_logoMap.value(pack->logoName));
             }
-            QIcon icon = QIcon::fromTheme("screenshot-placeholder");
+            QIcon icon = Icons::get("screenshot-placeholder");
             ((ListModel*)this)->requestLogo(pack->logoName, pack->logoUrl);
             return icon;
         }

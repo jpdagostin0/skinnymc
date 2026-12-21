@@ -43,6 +43,7 @@
 #include "ui/pages/modplatform/ResourcePackPage.h"
 #include "ui/pages/modplatform/ShaderPackPage.h"
 #include "ui/pages/modplatform/TexturePackPage.h"
+#include "ui/Icons.h"
 
 namespace ResourceDownload {
 
@@ -53,7 +54,7 @@ static inline QString displayName()
 }
 static inline QIcon icon()
 {
-    return QIcon::fromTheme("modrinth");
+    return Icons::get("modrinth");
 }
 static inline QString id()
 {

@@ -41,6 +41,7 @@
 #include <QPointer>
 #include "ExternalResourcesPage.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
+#include "ui/Icons.h"
 
 class ModFolderPage : public ExternalResourcesPage {
     Q_OBJECT
@@ -54,7 +55,7 @@ class ModFolderPage : public ExternalResourcesPage {
     void setFilter(const QString& filter) { m_fileSelectionFilter = filter; }
 
     virtual QString displayName() const override { return tr("Mods"); }
-    virtual QIcon icon() const override { return QIcon::fromTheme("loadermods"); }
+    virtual QIcon icon() const override { return Icons::get("loadermods"); }
     virtual QString id() const override { return "mods"; }
     virtual QString helpPage() const override { return "Loader-mods"; }
 
@@ -85,7 +86,7 @@ class CoreModFolderPage : public ModFolderPage {
     virtual ~CoreModFolderPage() = default;
 
     virtual QString displayName() const override { return tr("Core Mods"); }
-    virtual QIcon icon() const override { return QIcon::fromTheme("coremods"); }
+    virtual QIcon icon() const override { return Icons::get("coremods"); }
     virtual QString id() const override { return "coremods"; }
     virtual QString helpPage() const override { return "Core-mods"; }
 
@@ -99,7 +100,7 @@ class NilModFolderPage : public ModFolderPage {
     virtual ~NilModFolderPage() = default;
 
     virtual QString displayName() const override { return tr("Nilmods"); }
-    virtual QIcon icon() const override { return QIcon::fromTheme("coremods"); }
+    virtual QIcon icon() const override { return Icons::get("coremods"); }
     virtual QString id() const override { return "nilmods"; }
     virtual QString helpPage() const override { return "Nilmods"; }
 

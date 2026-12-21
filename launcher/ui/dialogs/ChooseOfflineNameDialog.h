@@ -19,7 +19,6 @@
 #pragma once
 
 #include <QDialog>
-#include <QRegularExpressionValidator>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -42,9 +41,7 @@ class ChooseOfflineNameDialog final : public QDialog {
 
    protected slots:
     void on_usernameTextBox_textEdited(const QString& newText) const;
-    void on_allowInvalidUsernames_checkStateChanged(Qt::CheckState checkState) const;
 
    private:
     Ui::ChooseOfflineNameDialog* ui;
-    QRegularExpressionValidator* m_usernameValidator;
 };

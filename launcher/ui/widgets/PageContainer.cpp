@@ -53,7 +53,6 @@
 
 #include "settings/SettingsObject.h"
 
-#include "ui/widgets/IconLabel.h"
 
 #include "Application.h"
 #include "DesktopServices.h"
@@ -230,17 +229,6 @@ void PageContainer::showPage(int row)
     } else {
         m_pageStack->setCurrentIndex(0);
         m_header->setText(QString());
-    }
-}
-
-void PageContainer::help()
-{
-    if (m_currentPage) {
-        QString pageId = m_currentPage->helpPage();
-        if (pageId.isEmpty()) {
-            return;
-        }
-        DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg(pageId)));
     }
 }
 

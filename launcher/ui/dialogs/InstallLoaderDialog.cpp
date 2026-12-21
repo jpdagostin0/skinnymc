@@ -17,6 +17,7 @@
  */
 
 #include "InstallLoaderDialog.h"
+#include "ui/Icons.h"
 
 #include <QDialogButtonBox>
 #include <QPushButton>
@@ -54,7 +55,7 @@ class InstallLoaderPage : public VersionSelectWidget, public BasePage {
 
     QString id() const override { return uid; }
     QString displayName() const override { return name; }
-    QIcon icon() const override { return QIcon::fromTheme(iconName); }
+    QIcon icon() const override { return Icons::get(iconName); }
 
     void openedImpl() override
     {

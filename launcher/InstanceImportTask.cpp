@@ -43,12 +43,9 @@
 #include "QObjectPtr.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExtractZipTask.h"
-#include "icons/IconList.h"
-#include "icons/IconUtils.h"
 
 #include "modplatform/flame/FlameInstanceCreationTask.h"
 #include "modplatform/modrinth/ModrinthInstanceCreationTask.h"
-#include "modplatform/technic/TechnicPackProcessor.h"
 
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
@@ -140,7 +137,7 @@ void InstanceImportTask::processZipPack()
     // NOTE: Prioritize modpack platforms that aren't searched for recursively.
     // Especially Flame has a very common filename for its manifest, which may appear inside overrides for example
     // https://docs.modrinth.com/docs/modpacks/format_definition/#storage
-    auto detectInstance = [this, &extractDir, &root](MMCZip::ArchiveReader::File* f) -> Result<bool> {
+    auto detectInstance = [this, &root](MMCZip::ArchiveReader::File* f) -> Result<bool> {
         if (!isRunning()) {
             return true;
         }
@@ -149,13 +146,6 @@ void InstanceImportTask::processZipPack()
             // process as Modrinth pack
             qDebug() << "Modrinth:" << true;
             m_modpackType = ModpackType::Modrinth;
-            return true;
-        } else if (fileName == "bin/modpack.jar" || fileName == "bin/version.json") {
-            // process as Technic pack
-            qDebug() << "Technic:" << true;
-            extractDir.mkpath("minecraft");
-            extractDir.cd("minecraft");
-            m_modpackType = ModpackType::Technic;
             return true;
         } else if (fileName == "manifest.json") {
             qDebug() << "Flame:" << true;
@@ -239,9 +229,6 @@ void InstanceImportTask::extractFinished()
         case ModpackType::MultiMC:
             processMultiMC();
             return;
-        case ModpackType::Technic:
-            processTechnic();
-            return;
         case ModpackType::Flame:
             processFlame();
             return;
@@ -253,30 +240,6 @@ void InstanceImportTask::extractFinished()
             return;
     }
 }
-
-namespace {
-
-bool installIcon(const QString& root, const QString& instIconKey)
-{
-    auto importIconPath = IconUtils::findBestIconIn(root, instIconKey);
-    if (importIconPath.isNull() || !QFile::exists(importIconPath)) {
-        importIconPath = IconUtils::findBestIconIn(root, "icon.png");
-    }
-    if (importIconPath.isNull() || !QFile::exists(importIconPath)) {
-        importIconPath = IconUtils::findBestIconIn(FS::PathCombine(root, "overrides"), "icon.png");
-    }
-    if (!importIconPath.isNull() && QFile::exists(importIconPath)) {
-        // import icon
-        auto* iconList = APPLICATION->icons();
-        if (iconList->iconFileExists(instIconKey)) {
-            iconList->deleteIcon(instIconKey);
-        }
-        iconList->installIcon(importIconPath, instIconKey + "." + QFileInfo(importIconPath).suffix());
-        return true;
-    }
-    return false;
-}
-}  // namespace
 
 void InstanceImportTask::processFlame()
 {
@@ -305,16 +268,6 @@ void InstanceImportTask::processFlame()
 
     instCreationTask->setName(modifiedName());
     instCreationTask->setOriginalName(originalName(), version());
-    // if the icon was specified by user, use that. otherwise pull icon from the pack
-    if (m_instIcon == "default") {
-        auto iconKey = QString("Flame_%1_Icon").arg(name());
-
-        if (installIcon(m_stagingPath, iconKey)) {
-            m_instIcon = iconKey;
-        }
-    }
-    instCreationTask->setIcon(m_instIcon);
-    instCreationTask->setGroup(m_instGroup);
     instCreationTask->setConfirmUpdate(shouldConfirmUpdate());
 
     auto weak = instCreationTask.toWeakRef();
@@ -341,14 +294,6 @@ void InstanceImportTask::processFlame()
     m_task->start();
 }
 
-void InstanceImportTask::processTechnic()
-{
-    shared_qobject_ptr<Technic::TechnicPackProcessor> packProcessor{ new Technic::TechnicPackProcessor };
-    connect(packProcessor.get(), &Technic::TechnicPackProcessor::succeeded, this, &InstanceImportTask::emitSucceeded);
-    connect(packProcessor.get(), &Technic::TechnicPackProcessor::failed, this, &InstanceImportTask::emitFailed);
-    packProcessor->run(m_globalSettings, name(), m_instIcon, m_stagingPath);
-}
-
 void InstanceImportTask::processMultiMC()
 {
     QString configPath = FS::PathCombine(m_stagingPath, "instance.cfg");
@@ -356,23 +301,11 @@ void InstanceImportTask::processMultiMC()
 
     NullInstance instance(m_globalSettings, std::move(instanceSettings), m_stagingPath);
 
-    // reset time played on import... because packs.
-    instance.resetTimePlayed();
-
     // UUID is carried over on export, but this is a distinct instance, so give it its own
     instance.regenerateUuid();
 
     // set a new nice name
     instance.setName(name());
-
-    // if the icon was specified by user, use that. otherwise pull icon from the pack
-    if (m_instIcon != "default") {
-        instance.setIconKey(m_instIcon);
-    } else {
-        m_instIcon = instance.iconKey();
-
-        installIcon(instance.instanceRoot(), m_instIcon);
-    }
     emitSucceeded();
 }
 
@@ -411,16 +344,6 @@ void InstanceImportTask::processModrinth()
 
     instCreationTask->setName(modifiedName());
     instCreationTask->setOriginalName(originalName(), version());
-    // if the icon was specified by user, use that. otherwise pull icon from the pack
-    if (m_instIcon == "default") {
-        auto iconKey = QString("Modrinth_%1_Icon").arg(name());
-
-        if (installIcon(m_stagingPath, iconKey)) {
-            m_instIcon = iconKey;
-        }
-    }
-    instCreationTask->setIcon(m_instIcon);
-    instCreationTask->setGroup(m_instGroup);
     instCreationTask->setConfirmUpdate(shouldConfirmUpdate());
 
     auto weak = instCreationTask.toWeakRef();

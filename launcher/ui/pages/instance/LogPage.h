@@ -41,6 +41,7 @@
 #include "BaseInstance.h"
 #include "launch/LaunchTask.h"
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class LogPage;
@@ -66,7 +67,7 @@ class LogPage : public QWidget, public BasePage {
     explicit LogPage(BaseInstance* instance, QWidget* parent = 0);
     virtual ~LogPage();
     virtual QString displayName() const override { return tr("Minecraft Log"); }
-    virtual QIcon icon() const override { return QIcon::fromTheme("log"); }
+    virtual QIcon icon() const override { return Icons::get("log"); }
     virtual QString id() const override { return "console"; }
     virtual bool apply() override;
     virtual QString helpPage() const override { return "Minecraft-Logs"; }
@@ -74,7 +75,6 @@ class LogPage : public QWidget, public BasePage {
     void retranslate() override;
 
    private slots:
-    void on_btnPaste_clicked();
     void on_btnCopy_clicked();
     void on_btnClear_clicked();
     void on_btnBottom_clicked();

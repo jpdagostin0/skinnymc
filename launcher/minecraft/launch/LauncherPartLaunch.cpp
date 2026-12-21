@@ -43,10 +43,6 @@
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
 
-#if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
-#include "gamemode_client.h"
-#endif
-
 LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
     : LaunchStep(parent)
     , m_process(parent->instance()->getJavaVersion().defaultsToUtf8() ? QStringConverter::Utf8 : QStringConverter::System)
@@ -81,7 +77,7 @@ void LauncherPartLaunch::executeTask()
     auto* instance = m_parent->instance();
 
     QString legacyJarPath;
-    if (instance->getLauncher() == "legacy" || instance->shouldApplyOnlineFixes()) {
+    if (instance->getLauncher() == "legacy") {
         legacyJarPath = APPLICATION->getJarPath("NewLaunchLegacy.jar");
         if (legacyJarPath.isEmpty()) {
             const char* reason = QT_TR_NOOP("Legacy launcher library could not be found. Please check your installation.");
@@ -130,32 +126,7 @@ void LauncherPartLaunch::executeTask()
 
     qDebug() << args.join(' ');
 
-    QString wrapperCommandStr = instance->getWrapperCommand().trimmed();
-    if (!wrapperCommandStr.isEmpty()) {
-        auto wrapperArgs = m_parent->substituteVariables(wrapperCommandStr);
-        auto wrapperCommand = wrapperArgs.takeFirst();
-        auto realWrapperCommand = QStandardPaths::findExecutable(wrapperCommand);
-        if (realWrapperCommand.isEmpty()) {
-            const char* reason = QT_TR_NOOP("The wrapper command \"%1\" couldn't be found.");
-            emit logLine(tr(reason).arg(wrapperCommand), MessageLevel::Fatal);
-            emitFailed(QString(reason).arg(wrapperCommand));
-            return;
-        }
-        emit logLine("Wrapper command is:\n" + wrapperCommandStr + "\n\n", MessageLevel::Launcher);
-        args.prepend(javaPath);
-        m_process.start(wrapperCommand, wrapperArgs + args);
-    } else {
-        m_process.start(javaPath, args);
-    }
-
-#if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
-    if (instance->settings()->get("EnableFeralGamemode").toBool() && APPLICATION->capabilities() & Application::SupportsGameMode) {
-        auto pid = m_process.processId();
-        if (pid != 0) {
-            gamemode_request_start_for(static_cast<pid_t>(pid));
-        }
-    }
-#endif
+    m_process.start(javaPath, args);
 }
 
 void LauncherPartLaunch::on_state(LoggedProcess::State state)
@@ -171,7 +142,6 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         case LoggedProcess::Aborted:
         case LoggedProcess::Crashed: {
             m_parent->setPid(-1);
-            m_parent->instance()->setMinecraftRunning(false);
             emitFailed("Game crashed.");
             return;
         }
@@ -182,7 +152,6 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             }
 
             m_parent->setPid(-1);
-            m_parent->instance()->setMinecraftRunning(false);
             // if the exit code wasn't 0, report this as a crash
             auto exitCode = m_process.exitCode();
             if (exitCode != 0) {
@@ -217,7 +186,6 @@ void LauncherPartLaunch::setWorkingDirectory(const QString& wd)
 void LauncherPartLaunch::proceed()
 {
     if (mayProceed) {
-        m_parent->instance()->setMinecraftRunning(true);
         QString launchString("launch\n");
         m_process.write(launchString.toUtf8());
         mayProceed = false;

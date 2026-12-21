@@ -42,14 +42,12 @@
 #include "CopyInstanceDialog.h"
 #include "ui_CopyInstanceDialog.h"
 
-#include "ui/dialogs/IconPickerDialog.h"
 
 #include "BaseInstance.h"
 #include "BaseVersion.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
-#include "icons/IconList.h"
 
 CopyInstanceDialog::CopyInstanceDialog(BaseInstance* original, QWidget* parent)
     : QDialog(parent), ui(new Ui::CopyInstanceDialog), m_original(original)
@@ -58,22 +56,9 @@ CopyInstanceDialog::CopyInstanceDialog(BaseInstance* original, QWidget* parent)
     resize(minimumSizeHint());
     layout()->setSizeConstraint(QLayout::SetFixedSize);
 
-    InstIconKey = original->iconKey();
-    ui->iconButton->setIcon(APPLICATION->icons()->getIcon(InstIconKey));
     ui->instNameTextBox->setText(original->name());
     ui->instNameTextBox->setFocus();
-
-    QStringList groups = APPLICATION->instances()->getGroups();
-    groups.prepend("");
-    ui->groupBox->addItems(groups);
-    int index = groups.indexOf(APPLICATION->instances()->getInstanceGroup(m_original->id()));
-    if (index == -1)
-        index = 0;
-
-    ui->groupBox->setCurrentIndex(index);
-    ui->groupBox->lineEdit()->setPlaceholderText(tr("No group"));
     ui->copySavesCheckbox->setChecked(m_selectedOptions.copySaves);
-    ui->keepPlaytimeCheckbox->setChecked(m_selectedOptions.keepPlaytime);
     ui->copyGameOptionsCheckbox->setChecked(m_selectedOptions.copyGameOptions);
     ui->copyResPacksCheckbox->setChecked(m_selectedOptions.copyResourcePacks);
     ui->copyShaderPacksCheckbox->setChecked(m_selectedOptions.copyShaderPacks);
@@ -107,9 +92,6 @@ CopyInstanceDialog::CopyInstanceDialog(BaseInstance* original, QWidget* parent)
     updateLinkOptions();
     updateUseCloneCheckbox();
 
-    auto HelpButton = ui->buttonBox->button(QDialogButtonBox::Help);
-    connect(HelpButton, &QPushButton::clicked, this, &CopyInstanceDialog::help);
-    HelpButton->setText(tr("Help"));
     ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
     ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("OK"));
 }
@@ -137,29 +119,13 @@ QString CopyInstanceDialog::instName() const
     return QString();
 }
 
-QString CopyInstanceDialog::iconKey() const
-{
-    return InstIconKey;
-}
-
-QString CopyInstanceDialog::instGroup() const
-{
-    return ui->groupBox->currentText();
-}
-
 const InstanceCopyPrefs& CopyInstanceDialog::getChosenOptions() const
 {
     return m_selectedOptions;
 }
 
-void CopyInstanceDialog::help()
-{
-    DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg("instance-copy")));
-}
-
 void CopyInstanceDialog::checkAllCheckboxes(const bool& b)
 {
-    ui->keepPlaytimeCheckbox->setChecked(b);
     ui->copySavesCheckbox->setChecked(b);
     ui->copyGameOptionsCheckbox->setChecked(b);
     ui->copyResPacksCheckbox->setChecked(b);
@@ -205,17 +171,6 @@ void CopyInstanceDialog::updateLinkOptions()
 #endif
 }
 
-void CopyInstanceDialog::on_iconButton_clicked()
-{
-    IconPickerDialog dlg(this);
-    dlg.execWithSelection(InstIconKey);
-
-    if (dlg.result() == QDialog::Accepted) {
-        InstIconKey = dlg.selectedIconKey;
-        ui->iconButton->setIcon(APPLICATION->icons()->getIcon(InstIconKey));
-    }
-}
-
 void CopyInstanceDialog::on_instNameTextBox_textChanged([[maybe_unused]] const QString& arg1)
 {
     updateDialogState();
@@ -232,12 +187,6 @@ void CopyInstanceDialog::on_copySavesCheckbox_stateChanged(int state)
 {
     m_selectedOptions.copySaves = state == Qt::Checked;
     ui->dontLinkSavesCheckbox->setChecked((state == Qt::Checked) && ui->dontLinkSavesCheckbox->isChecked());
-    updateSelectAllCheckbox();
-}
-
-void CopyInstanceDialog::on_keepPlaytimeCheckbox_stateChanged(int state)
-{
-    m_selectedOptions.keepPlaytime = state == Qt::Checked;
     updateSelectAllCheckbox();
 }
 

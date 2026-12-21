@@ -231,11 +231,6 @@ void ModrinthCreationTask::createInstance()
         preferredLoader = loader.toString();
     }
 
-    if (m_instIcon != "default") {
-        m_newInstance->setIconKey(m_instIcon);
-    } else if (!m_managedId.isEmpty()) {
-        m_newInstance->setIconKey("modrinth");
-    }
 
     setManagedPack(m_newInstance.get());
 

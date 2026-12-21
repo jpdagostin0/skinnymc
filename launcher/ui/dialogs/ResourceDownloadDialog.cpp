@@ -49,6 +49,7 @@
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "ui/widgets/PageContainer.h"
+#include "ui/Icons.h"
 
 namespace ResourceDownload {
 
@@ -60,7 +61,7 @@ ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
                                                bool suppressInitialSearch)
     : QDialog(parent)
     , m_baseModel(baseModel)
-    , m_buttons(QDialogButtonBox::Help | QDialogButtonBox::Ok | QDialogButtonBox::Cancel)
+    , m_buttons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel)
     , m_verticalLayout(this)
     , m_suppressInitialSearch(suppressInitialSearch)
     , m_instance(instance)
@@ -71,7 +72,7 @@ ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
 
     resize(static_cast<int>(std::max(0.5 * parent->width(), 400.0)), static_cast<int>(std::max(0.75 * parent->height(), 400.0)));
 
-    setWindowIcon(QIcon::fromTheme("new"));
+    setWindowIcon(Icons::get("new"));
 
 // small margins look ugly on macOS on modal windows
 #ifndef Q_OS_MACOS
@@ -89,10 +90,6 @@ ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
     auto* cancelButton = m_buttons.button(QDialogButtonBox::Cancel);
     cancelButton->setDefault(false);
     cancelButton->setAutoDefault(false);
-
-    auto* helpButton = m_buttons.button(QDialogButtonBox::Help);
-    helpButton->setDefault(false);
-    helpButton->setAutoDefault(false);
 
     setWindowModality(Qt::WindowModal);
 
@@ -158,9 +155,6 @@ void ResourceDownloadDialog::connectButtons()
 
     auto* cancelButton = m_buttons.button(QDialogButtonBox::Cancel);
     connect(cancelButton, &QPushButton::clicked, this, &ResourceDownloadDialog::reject);
-
-    auto* helpButton = m_buttons.button(QDialogButtonBox::Help);
-    connect(helpButton, &QPushButton::clicked, m_container, &PageContainer::help);
 }
 
 void ResourceDownloadDialog::confirm()

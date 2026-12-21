@@ -54,8 +54,7 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     Q_OBJECT
 
    public:
-    explicit NewInstanceDialog(const QString& initialGroup,
-                               const QString& url = QString(),
+    explicit NewInstanceDialog(const QString& url = QString(),
                                const QMap<QString, QString>& extraInfo = {},
                                QWidget* parent = nullptr);
     ~NewInstanceDialog() override;
@@ -64,8 +63,6 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
 
     void setSuggestedPack(const QString& name = QString(), InstanceTask* task = nullptr);
     void setSuggestedPack(const QString& name, QString version, InstanceTask* task = nullptr);
-    void setSuggestedIconFromFile(const QString& path, const QString& name);
-    void setSuggestedIcon(const QString& key);
 
     InstanceTask* extractTask();
 
@@ -74,8 +71,6 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
 
     QString instName() const;
     bool copyTemplateDir() const;
-    QString instGroup() const;
-    QString iconKey() const;
     QString instDir() const;
     void refreshInstDirBox();
 
@@ -84,12 +79,10 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     void reject() override;
 
    private slots:
-    void on_iconButton_clicked();
     void on_instNameTextBox_textChanged(const QString& arg1);
     void selectedPageChanged(BasePage* previous, BasePage* selected);
 
    private:
-    void importIconNow();
     bool eventFilter(QObject* watched, QEvent* event) override;
 
    private:
@@ -98,13 +91,8 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     QDialogButtonBox* m_buttons = nullptr;
     QCheckBox* m_copyTemplateDirCheckbox = nullptr;
 
-    QString m_instIconKey;
     ImportPage* m_importPage = nullptr;
     std::unique_ptr<InstanceTask> m_creationTask;
-
-    bool m_importIcon = false;
-    QString m_importIconPath;
-    QString m_importIconName;
 
     QString m_importVersion;
 

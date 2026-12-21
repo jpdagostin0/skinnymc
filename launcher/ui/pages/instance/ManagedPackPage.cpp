@@ -25,6 +25,7 @@
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/Icons.h"
 
 ManagedPackPage* ManagedPackPage::createPage(MinecraftInstance* inst, const QString& type, QWidget* parent)
 {
@@ -128,7 +129,7 @@ QString ManagedPackPage::displayName() const
 
 QIcon ManagedPackPage::icon() const
 {
-    return QIcon::fromTheme(m_inst->getManagedPackType());
+    return Icons::get(m_inst->getManagedPackType());
 }
 
 QString ManagedPackPage::helpPage() const
@@ -517,8 +518,6 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, const QString& v
         extracted->setOriginalName(m_inst->getManagedPackName(), versionName);
         extracted->setName(m_inst->name().replace(m_inst->getManagedPackVersionName(), versionName));
     }
-    extracted->setGroup(APPLICATION->instances()->getInstanceGroup(m_inst->id()));
-    extracted->setIcon(m_inst->iconKey());
     extracted->setConfirmUpdate(false);
 
     // Run our task then handle the result

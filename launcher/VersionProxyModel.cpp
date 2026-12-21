@@ -35,6 +35,7 @@
  */
 
 #include "VersionProxyModel.h"
+#include "ui/Icons.h"
 #include <Version.h>
 #include <meta/VersionList.h>
 #include <QIcon>
@@ -205,11 +206,11 @@ QVariant VersionProxyModel::data(const QModelIndex& index, int role) const
             if (column == Name && hasRecommended) {
                 auto recommenced = sourceModel()->data(parentIndex, BaseVersionList::RecommendedRole);
                 if (recommenced.toBool()) {
-                    return QIcon::fromTheme("star");
+                    return Icons::get("star");
                 } else if (hasLatest) {
                     auto latest = sourceModel()->data(parentIndex, BaseVersionList::LatestRole);
                     if (latest.toBool()) {
-                        return QIcon::fromTheme("bug");
+                        return Icons::get("bug");
                     }
                 }
                 QPixmap pixmap;

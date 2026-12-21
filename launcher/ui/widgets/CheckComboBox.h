@@ -33,7 +33,6 @@ class CheckComboBox : public QComboBox {
     QString defaultText() const;
     void setDefaultText(const QString& text);
 
-    Qt::CheckState itemCheckState(int index) const;
     void setItemCheckState(int index, Qt::CheckState state);
 
     QString separator() const;

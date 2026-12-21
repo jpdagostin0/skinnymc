@@ -41,6 +41,7 @@
 #include "java/JavaChecker.h"
 #include "ui/pages/BasePage.h"
 #include "ui/widgets/MinecraftSettingsWidget.h"
+#include "ui/Icons.h"
 
 class SettingsObject;
 
@@ -52,7 +53,7 @@ class MinecraftPage : public MinecraftSettingsWidget, public BasePage {
     ~MinecraftPage() override {}
 
     QString displayName() const override { return tr("Minecraft"); }
-    QIcon icon() const override { return QIcon::fromTheme("minecraft"); }
+    QIcon icon() const override { return Icons::get("minecraft"); }
     QString id() const override { return "minecraft-settings"; }
     QString helpPage() const override { return "Minecraft-settings"; }
     bool apply() override

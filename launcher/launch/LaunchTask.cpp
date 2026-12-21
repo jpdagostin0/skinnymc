@@ -302,7 +302,3 @@ void LaunchTask::emitFailed(QString reason)
     Task::emitFailed(reason);
 }
 
-QStringList LaunchTask::substituteVariables(QString& cmd, bool isLaunch) const
-{
-    return Commandline::process(cmd, isLaunch ? m_instance->createLaunchEnvironment() : m_instance->createEnvironment());
-}

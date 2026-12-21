@@ -470,15 +470,6 @@ QString Request::errorString() const
     return m_reply ? m_reply->errorString() : "";
 }
 
-void Request::enableAutoRetry(bool enable)
-{
-    if (enable) {
-        m_options |= Option::AutoRetry;
-    } else {
-        m_options &= ~static_cast<std::uint8_t>(Option::AutoRetry);
-    }
-}
-
 QNetworkReply* Request::getReply(QNetworkRequest& request)
 {
     if (m_httpMethod == HttpMethod::Get) {

@@ -30,13 +30,14 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "HardwareInfo.h"
+#include "ui/Icons.h"
 
 JavaWizardWidget::JavaWizardWidget(QWidget* parent)
     : QWidget(parent), m_availableMemory(HardwareInfo::totalRamMiB()), m_memoryTimer(new QTimer(this))
 {
-    m_goodIcon = QIcon::fromTheme("status-good");
-    m_yellowIcon = QIcon::fromTheme("status-yellow");
-    m_badIcon = QIcon::fromTheme("status-bad");
+    m_goodIcon = Icons::get("status-good");
+    m_yellowIcon = Icons::get("status-yellow");
+    m_badIcon = Icons::get("status-bad");
 
     setupUi();
 
@@ -220,7 +221,7 @@ JavaWizardWidget::ValidationStatus JavaWizardWidget::validate()
                                     "\n\n"
                                     "You can change the Java version in the settings later.\n")
                                      .arg(BuildConfig.LAUNCHER_DISPLAYNAME),
-                                 QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No | QMessageBox::Help, QMessageBox::NoButton)
+                                 QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::NoButton)
                                  ->exec();
 
                 } else {
@@ -238,9 +239,6 @@ JavaWizardWidget::ValidationStatus JavaWizardWidget::validate()
                 switch (button) {
                     case QMessageBox::Yes:
                         return ValidationStatus::JavaBad;
-                    case QMessageBox::Help:
-                        DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg("java-wizard")));
-                        [[fallthrough]];
                     case QMessageBox::No:
                     /* fallthrough */
                     default:
@@ -485,7 +483,7 @@ void JavaWizardWidget::updateThresholds()
 
     {
         auto height = m_labelMaxMemIcon->fontInfo().pixelSize();
-        QIcon icon = QIcon::fromTheme(iconName);
+        QIcon icon = Icons::get(iconName);
         QPixmap pix = icon.pixmap(height, height);
         m_labelMaxMemIcon->setPixmap(pix);
     }

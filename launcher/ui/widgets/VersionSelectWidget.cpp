@@ -210,11 +210,6 @@ void VersionSelectWidget::selectRecommended()
     }
 }
 
-bool VersionSelectWidget::hasVersions() const
-{
-    return m_proxyModel->rowCount(QModelIndex()) != 0;
-}
-
 BaseVersion::Ptr VersionSelectWidget::selectedVersion() const
 {
     auto currentIndex = listView->selectionModel()->currentIndex();

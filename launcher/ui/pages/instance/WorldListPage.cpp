@@ -36,6 +36,7 @@
  */
 
 #include "WorldListPage.h"
+#include "ui/Icons.h"
 #include "AssertHelpers.h"
 #include "Commandline.h"
 #include "minecraft/WorldList.h"
@@ -90,7 +91,7 @@ class WorldListProxyModel : public QSortFilterProxyModel {
             auto* worlds = qobject_cast<WorldList*>(sourceModel());
             auto iconFile = worlds->data(sourceIndex, WorldList::IconFileRole).toString();
             // NOTE: Minecraft uses the same placeholder for servers AND worlds
-            const auto icon = !iconFile.isNull() ? QIcon(iconFile) : QIcon::fromTheme("unknown_server");
+            const auto icon = !iconFile.isNull() ? QIcon(iconFile) : Icons::get("unknown_server");
             icons.append({
                 .icon = icon,
                 .size = { 64, 64 },
@@ -98,7 +99,7 @@ class WorldListProxyModel : public QSortFilterProxyModel {
 
             if (worlds->data(sourceIndex, WorldList::LinkedRole).toBool()) {
                 icons.append({
-                    .icon = QIcon::fromTheme("status-linked"),
+                    .icon = Icons::get("status-linked"),
                     .size = { 16, 16 },
                 });
             }
@@ -313,9 +314,8 @@ void WorldListPage::on_actionData_Packs_triggered()
     pageContainer->hidePageList();
     layout->addWidget(pageContainer);
 
-    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close | QDialogButtonBox::Help);
+    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close);
     connect(buttonBox, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
-    connect(buttonBox, &QDialogButtonBox::helpRequested, pageContainer, &PageContainer::help);
     layout->addWidget(buttonBox);
 
     dialog->setLayout(layout);

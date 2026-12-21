@@ -26,6 +26,7 @@
 #include <QMutex>
 #include <QPixmapCache>
 #include <utility>
+#include "ui/Icons.h"
 
 class Version;
 
@@ -57,7 +58,7 @@ class DataPack : public Resource {
 
     QPixmap icon(QSize size) const override { return m_iconCache.icon(size); }
 
-    QIcon fallbackIcon() const override { return QIcon::fromTheme("datapacks"); }
+    QIcon fallbackIcon() const override { return Icons::get("datapacks"); }
 
     bool valid() const override;
 

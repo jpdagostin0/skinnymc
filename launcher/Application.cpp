@@ -46,35 +46,24 @@
 #include "DataMigrationTask.h"
 #include "Json.h"
 #include "java/JavaInstallList.h"
-#include "net/PasteUpload.h"
 #include "tasks/Task.h"
-#include "tools/GenericProfiler.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include "ui/ToolTipFilter.h"
-#include "ui/ViewLogWindow.h"
 
 #include "ui/dialogs/ProgressDialog.h"
-#include "ui/instanceview/AccessibleInstanceView.h"
 
 #include "ui/pages/BasePageProvider.h"
 #include "ui/pages/global/APIPage.h"
 #include "ui/pages/global/AccountListPage.h"
-#include "ui/pages/global/AppearancePage.h"
-#include "ui/pages/global/ExternalToolsPage.h"
 #include "ui/pages/global/JavaPage.h"
-#include "ui/pages/global/LanguagePage.h"
 #include "ui/pages/global/LauncherPage.h"
 #include "ui/pages/global/MinecraftPage.h"
 #include "ui/pages/global/ProxyPage.h"
 
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
-#include "ui/setupwizard/LanguageWizardPage.h"
-#include "ui/setupwizard/LoginWizardPage.h"
-#include "ui/setupwizard/PasteWizardPage.h"
 #include "ui/setupwizard/SetupWizard.h"
-#include "ui/setupwizard/ThemeWizardPage.h"
 
 #include "ui/dialogs/CustomMessageBox.h"
 
@@ -104,26 +93,20 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleHints>
-#include <QTranslator>
 #include <QWindow>
 #include <utility>
 
 #include "InstanceList.h"
 
 #include <minecraft/auth/AccountList.h>
-#include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
 
-#include "updater/ExternalUpdater.h"
 
-#include "tools/JProfiler.h"
-#include "tools/JVisualVM.h"
 
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 
 #include "meta/Index.h"
-#include "translations/TranslationsModel.h"
 
 #include <DesktopServices.h>
 #include <FileSystem.h>
@@ -132,15 +115,6 @@
 #include <stdlib.h>
 #include "SysInfo.h"
 
-#ifdef Q_OS_LINUX
-#include <dlfcn.h>
-#include "LibraryUtils.h"
-#endif
-
-#if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
-#include "gamemode_client.h"
-#endif
-
 #if defined(Q_OS_LINUX)
 #include <sys/statvfs.h>
 #endif
@@ -148,14 +122,6 @@
 #if defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
 #include <sys/mount.h>
 #include <sys/types.h>
-#endif
-
-#if defined(Q_OS_MACOS)
-#if defined(SPARKLE_ENABLED)
-#include "updater/MacSparkleUpdater.h"
-#endif
-#else
-#include "updater/PrismExternalUpdater.h"
 #endif
 
 #if defined Q_OS_WIN32
@@ -256,41 +222,6 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
     fflush(stderr);
 }
 
-std::tuple<QDateTime, QString, QString, QString, QString> readLockFile(const QString& path)
-{
-    auto res = FS::read(path);
-    if (!res) {
-        qFatal("Failed to read lock file: %s", res.error().toUtf8().constData());
-    }
-    auto contents = QString(res.value());
-    auto lines = contents.split('\n');
-
-    QDateTime timestamp;
-    QString from;
-    QString to;
-    QString target;
-    QString dataPath;
-    for (const auto& line : lines) {
-        auto index = line.indexOf("=");
-        if (index < 0) {
-            continue;
-        }
-        auto left = line.left(index);
-        auto right = line.mid(index + 1);
-        if (left.toLower() == "timestamp") {
-            timestamp = QDateTime::fromString(right, Qt::ISODate);
-        } else if (left.toLower() == "from") {
-            from = right;
-        } else if (left.toLower() == "to") {
-            to = right;
-        } else if (left.toLower() == "target") {
-            target = right;
-        } else if (left.toLower() == "data_path") {
-            dataPath = right;
-        }
-    }
-    return std::make_tuple(timestamp, from, to, target, dataPath);
-}
 }  // namespace
 
 Application::Application(int& argc, char** argv) : QApplication(argc, argv)
@@ -603,7 +534,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "Compiled for               :" << BuildConfig.systemID();
         qInfo() << "Compiled by                :" << BuildConfig.compilerID();
         qInfo() << "Build Artifact             :" << BuildConfig.BUILD_ARTIFACT;
-        qInfo() << "Updates Enabled            :" << (updaterEnabled() ? "Yes" : "No");
         if (!adjustedBy.isEmpty()) {
             qInfo() << "Work dir before adjustment :" << origcwdPath;
             qInfo() << "Work dir after adjustment  :" << QDir::currentPath();
@@ -645,9 +575,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings.reset(new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
-        m_settings->registerSetting("IconTheme", QString());
-        m_settings->registerSetting("ApplicationTheme", QString());
-        m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
@@ -695,7 +622,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AdditionalInstanceDirs", "[]");
         m_settings->registerSetting("LastUsedInstDirForNewInstance", "");
         m_settings->registerSetting({ "CentralModsDir", "ModsDir" }, "mods");
-        m_settings->registerSetting("IconsDir", "icons");
         m_settings->registerSetting("DownloadsDir", QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
         m_settings->registerSetting("DownloadsDirWatchRecursive", false);
         m_settings->registerSetting("MoveModsFromDownloadsDir", false);
@@ -707,7 +633,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Folder security-scoped bookmarks
         m_settings->registerSetting("InstanceDirBookmark", "");
         m_settings->registerSetting("CentralModsDirBookmark", "");
-        m_settings->registerSetting("IconsDirBookmark", "");
         m_settings->registerSetting("DownloadsDirBookmark", "");
         m_settings->registerSetting("SkinsDirBookmark", "");
         m_settings->registerSetting("JavaDirBookmark", "");
@@ -716,10 +641,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Editors
         m_settings->registerSetting("JsonEditor", QString());
-
-        // Language
-        m_settings->registerSetting("Language", QString());
-        m_settings->registerSetting("UseSystemLocale", false);
 
         // Console
         m_settings->registerSetting("ShowConsole", false);
@@ -765,29 +686,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AutomaticJavaHashes", "{}");
         m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);
 
-        // Legacy settings
-        m_settings->registerSetting("OnlineFixes", false);
-
-        // Native library workarounds
-        m_settings->registerSetting("UseNativeOpenAL", false);
-        m_settings->registerSetting("CustomOpenALPath", "");
-        m_settings->registerSetting("UseNativeGLFW", false);
-        m_settings->registerSetting("CustomGLFWPath", "");
-        m_settings->registerSetting("UseNativeSDL", false);
-        m_settings->registerSetting("CustomSDLPath", "");
-
-        // Performance related options
-        m_settings->registerSetting("EnableFeralGamemode", false);
-        m_settings->registerSetting("EnableMangoHud", false);
-        m_settings->registerSetting("UseDiscreteGpu", false);
-        m_settings->registerSetting("UseZink", false);
-
-        // Game time
-        m_settings->registerSetting("ShowGameTime", true);
-        m_settings->registerSetting("ShowGlobalGameTime", true);
-        m_settings->registerSetting("RecordGameTime", true);
-        m_settings->registerSetting("ShowGameTimeWithoutDays", false);
-
         // Minecraft mods
         m_settings->registerSetting("ModMetadataDisabled", false);
         m_settings->registerSetting("ModDependenciesDisabled", false);
@@ -799,32 +697,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Minecraft offline player name
         m_settings->registerSetting("LastOfflinePlayerName", "");
 
-        // Wrapper command for launch
-        m_settings->registerSetting("WrapperCommand", "");
-
-        // Custom Commands
-        m_settings->registerSetting({ "PreLoadCommand", "PreLoadCmd" }, "");
-        m_settings->registerSetting({ "PreLaunchCommand", "PreLaunchCmd" }, "");
-        m_settings->registerSetting({ "PostExitCommand", "PostExitCmd" }, "");
-
-        // The cat
-        m_settings->registerSetting("EnableCat", true);
-        m_settings->registerSetting("TheCat", false);
-        m_settings->registerSetting("CatOpacity", 100);
-        m_settings->registerSetting("CatFit", "fit");
-
-        m_settings->registerSetting("StatusBarVisible", true);
-
-        m_settings->registerSetting("ToolbarsLocked", false);
 
         // Instance
-        m_settings->registerSetting("InstSortMode", "Name");
         m_settings->registerSetting("InstRenamingMode", "AskEverytime");
         m_settings->registerSetting("EditInstanceOnDoubleClick", false);
         m_settings->registerSetting("SelectedInstance", QString());
 
         // Window state and geometry
-        m_settings->registerSetting("MainWindowState", "");
         m_settings->registerSetting("MainWindowGeometry", "");
 
         m_settings->registerSetting("ConsoleWindowState", "");
@@ -836,10 +715,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("NewInstanceGeometry", "");
 
-        m_settings->registerSetting("UpdateDialogGeometry", "");
-
-        m_settings->registerSetting("NewsGeometry", "");
-
         m_settings->registerSetting("ModDownloadGeometry", "");
         m_settings->registerSetting("RPDownloadGeometry", "");
         m_settings->registerSetting("TPDownloadGeometry", "");
@@ -850,29 +725,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // in future, more pages may be added - so this name is chosen to avoid needing migration
         m_settings->registerSetting("WorldManagementGeometry", "");
 
-        // HACK: This code feels so stupid is there a less stupid way of doing this?
-        {
-            m_settings->registerSetting("PastebinURL", "");
-            m_settings->registerSetting("PastebinType", static_cast<int>(PasteUpload::Type::Mclogs));
-            m_settings->registerSetting("PastebinCustomAPIBase", "");
-
-            QString pastebinURL = m_settings->get("PastebinURL").toString();
-
-            bool userHadDefaultPastebin = pastebinURL == "https://0x0.st";
-            if (!pastebinURL.isEmpty() && !userHadDefaultPastebin) {
-                m_settings->set("PastebinType", static_cast<int>(PasteUpload::Type::NullPointer));
-                m_settings->set("PastebinCustomAPIBase", pastebinURL);
-                m_settings->reset("PastebinURL");
-            }
-
-            bool ok = false;
-            int pasteType = m_settings->get("PastebinType").toInt(&ok);
-            // If PastebinType is invalid then reset the related settings.
-            if (!ok || !PasteUpload::Type(pasteType).isValid()) {
-                m_settings->reset("PastebinType");
-                m_settings->reset("PastebinCustomAPIBase");
-            }
-        }
         {
             auto resetIfInvalid = [this](const Setting* setting) {
                 if (const auto value = setting->get().toString(); !value.isEmpty()) {
@@ -895,12 +747,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("CloseAfterLaunch", false);
         m_settings->registerSetting("QuitAfterGameStop", false);
 
-        m_settings->registerSetting("Env", "{}");
-
         m_settings->registerSetting("WorldTools", "{}");
-
-        // Custom Microsoft Authentication Client ID
-        m_settings->registerSetting("MSAClientIDOverride", "");
 
         // Custom Flame API Key
         m_settings->registerSetting({ "FlameKeyOverride", "CFKeyOverride" }, "");
@@ -909,33 +756,20 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ModrinthToken", "");
         m_settings->registerSetting("UserAgentOverride", "");
 
-        // FTBApp instances
-        m_settings->registerSetting("FTBAppInstancesPath", "");
-
-        // Custom Technic Client ID
-        m_settings->registerSetting("TechnicClientID", "");
-
         m_settings->registerSetting("DisclosureFilter", "[]");
         // Init page provider
         {
             m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
             m_globalSettingsProvider->addPage<LauncherPage>();
-            m_globalSettingsProvider->addPage<LanguagePage>();
-            m_globalSettingsProvider->addPage<AppearancePage>();
             m_globalSettingsProvider->addPage<MinecraftPage>();
             m_globalSettingsProvider->addPage<JavaPage>();
             m_globalSettingsProvider->addPage<AccountListPage>();
             m_globalSettingsProvider->addPage<APIPage>();
-            m_globalSettingsProvider->addPage<ExternalToolsPage>();
             m_globalSettingsProvider->addPage<ProxyPage>();
         }
 
         qInfo() << "<> Settings loaded.";
     }
-
-#ifndef QT_NO_ACCESSIBILITY
-    QAccessible::installFactory(groupViewAccessibleFactory);
-#endif /* !QT_NO_ACCESSIBILITY */
 
     // initialize network access and proxy setup
     {
@@ -949,17 +783,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Network done.";
     }
 
-    // Instance icons
-    {
-        auto setting = APPLICATION->settings()->getSetting("IconsDir");
-        QStringList instFolders = { ":/icons/multimc/32x32/instances/", ":/icons/multimc/50x50/instances/",
-                                    ":/icons/multimc/128x128/instances/", ":/icons/multimc/scalable/instances/" };
-        m_icons.reset(new IconList(instFolders, setting->get().toString()));
-        connect(setting.get(), &Setting::SettingChanged, this,
-                [this](const Setting&, const QVariant& value) { m_icons->directoryChanged(value.toString()); });
-        qInfo() << "<> Instance icons initialized.";
-    }
-
     // Themes
     m_themeManager = std::make_unique<ThemeManager>();
 
@@ -971,7 +794,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         m_settings->get("InstanceDir");
         m_settings->get("CentralModsDir");
-        m_settings->get("IconsDir");
         m_settings->get("DownloadsDir");
         m_settings->get("SkinsDir");
         m_settings->get("JavaDir");
@@ -1014,7 +836,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "Loading accounts...";
         m_accounts->setListFilePath("accounts.json", true);
         m_accounts->loadList();
-        m_accounts->fillQueue();
         qInfo() << "<> Accounts loaded.";
     }
 
@@ -1025,35 +846,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_metacache->addBase("libraries", QDir("libraries").absolutePath());
         m_metacache->addBase("fmllibs", QDir("mods/minecraftforge/libs").absolutePath());
         m_metacache->addBase("general", QDir("cache").absolutePath());
-        m_metacache->addBase("ATLauncherPacks", QDir("cache/ATLauncherPacks").absolutePath());
-        m_metacache->addBase("FTBPacks", QDir("cache/FTBPacks").absolutePath());
-        m_metacache->addBase("TechnicPacks", QDir("cache/TechnicPacks").absolutePath());
         m_metacache->addBase("FlamePacks", QDir("cache/FlamePacks").absolutePath());
         m_metacache->addBase("FlameMods", QDir("cache/FlameMods").absolutePath());
         m_metacache->addBase("ModrinthPacks", QDir("cache/ModrinthPacks").absolutePath());
         m_metacache->addBase("ModrinthModpacks", QDir("cache/ModrinthModpacks").absolutePath());
-        m_metacache->addBase("translations", QDir("translations").absolutePath());
         m_metacache->addBase("meta", QDir("meta").absolutePath());
         m_metacache->addBase("java", QDir("cache/java").absolutePath());
-        m_metacache->addBase("feed", QDir("cache/feed").absolutePath());
         m_metacache->Load();
         qInfo() << "<> Cache initialized.";
-    }
-
-    // load translations
-    {
-        m_translations.reset(new TranslationsModel("translations"));
-        m_translations->downloadIndex();
-        qInfo() << "Your language is" << m_translations->selectedLanguage();
-        qInfo() << "<> Translations loaded.";
-    }
-
-    // FIXME: what to do with these?
-    m_profilers.insert("jprofiler", std::shared_ptr<BaseProfilerFactory>(new JProfilerFactory()));
-    m_profilers.insert("jvisualvm", std::shared_ptr<BaseProfilerFactory>(new JVisualVMFactory()));
-    m_profilers.insert("generic", std::shared_ptr<BaseProfilerFactory>(new GenericProfilerFactory()));
-    for (const auto& profiler : m_profilers.values()) {
-        profiler->registerSettings(m_settings.get());
     }
 
 #ifdef Q_OS_MACOS
@@ -1072,119 +872,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     });
 
     updateCapabilities();
-
-    detectLibraries();
-
-    // check update locks
-    {
-        auto updateLogPath = FS::PathCombine(m_dataPath, "logs", "prism_launcher_update.log");
-
-        auto updateLock = QFileInfo(FS::PathCombine(m_dataPath, ".prism_launcher_update.lock"));
-        if (updateLock.exists()) {
-            auto [timestamp, from, to, target, lockDataPath] = readLockFile(updateLock.absoluteFilePath());
-            auto infoMsg = tr("This installation has a update lock file present at: %1\n"
-                              "\n"
-                              "Timestamp: %2\n"
-                              "Updating from version %3 to %4\n"
-                              "Target install path: %5\n"
-                              "Data Path: %6"
-                              "\n"
-                              "This likely means that a update attempt failed. Please ensure your installation is in working order before "
-                              "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
-                              "%7\n"
-                              "for details on the last update attempt.\n"
-                              "\n"
-                              "To delete this lock and proceed select \"Ignore\" below.")
-                               .arg(updateLock.absoluteFilePath())
-                               .arg(timestamp.toString(Qt::ISODate), from, to, target, lockDataPath)
-                               .arg(updateLogPath);
-            auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update In Progress"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
-            msgBox.setDefaultButton(QMessageBox::Abort);
-            msgBox.setModal(true);
-            auto maybeRes = FS::read(updateLogPath);
-            if (!maybeRes) {
-                qFatal("Failed to read update log: %s", maybeRes.error().toUtf8().constData());
-            }
-            msgBox.setDetailedText(maybeRes.value());
-            msgBox.setMinimumWidth(460);
-            msgBox.adjustSize();
-            auto res = msgBox.exec();
-            switch (res) {
-                case QMessageBox::Ignore: {
-                    FS::deletePath(updateLock.absoluteFilePath());
-                    break;
-                }
-                case QMessageBox::Abort:
-                    [[fallthrough]];
-                default: {
-                    qDebug() << "Exiting because update lockfile is present";
-                    QMetaObject::invokeMethod(this, []() { exit(1); }, Qt::QueuedConnection);
-                    return;
-                }
-            }
-        }
-
-        auto updateFailMarker = QFileInfo(FS::PathCombine(m_dataPath, ".prism_launcher_update.fail"));
-        if (updateFailMarker.exists()) {
-            auto infoMsg = tr("An update attempt failed\n"
-                              "\n"
-                              "Please ensure your installation is in working order before "
-                              "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
-                              "%1\n"
-                              "for details on the last update attempt.")
-                               .arg(updateLogPath);
-            auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update Failed"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
-            msgBox.setDefaultButton(QMessageBox::Abort);
-            msgBox.setModal(true);
-            auto maybeRes = FS::read(updateLogPath);
-            if (!maybeRes) {
-                qFatal("Failed to read update log: %s", maybeRes.error().toUtf8().constData());
-            }
-            msgBox.setDetailedText(maybeRes.value());
-            msgBox.setMinimumWidth(460);
-            msgBox.adjustSize();
-            auto res = msgBox.exec();
-            switch (res) {
-                case QMessageBox::Ignore: {
-                    FS::deletePath(updateFailMarker.absoluteFilePath());
-                    break;
-                }
-                case QMessageBox::Abort:
-                    [[fallthrough]];
-                default: {
-                    qDebug() << "Exiting because update lockfile is present";
-                    QMetaObject::invokeMethod(this, []() { exit(1); }, Qt::QueuedConnection);
-                    return;
-                }
-            }
-        }
-
-        auto updateSuccessMarker = QFileInfo(FS::PathCombine(m_dataPath, ".prism_launcher_update.success"));
-        if (updateSuccessMarker.exists()) {
-            auto infoMsg = tr("Update succeeded\n"
-                              "\n"
-                              "You are now running %1 .\n"
-                              "Check the Prism Launcher updater log at: \n"
-                              "%2\n"
-                              "for details.")
-                               .arg(BuildConfig.printableVersionString())
-                               .arg(updateLogPath);
-            auto* msgBox = new QMessageBox(QMessageBox::Information, tr("Update Succeeded"), infoMsg, QMessageBox::Ok);
-            msgBox->setDefaultButton(QMessageBox::Ok);
-            auto res = FS::read(updateLogPath);
-            if (!res) {
-                qFatal("Failed to read update log: %s", res.error().toUtf8().constData());
-            }
-            msgBox->setDetailedText(res.value());
-            msgBox->setAttribute(Qt::WA_DeleteOnClose);
-            msgBox->setMinimumWidth(460);
-            msgBox->adjustSize();
-            msgBox->open();
-            FS::deletePath(updateSuccessMarker.absoluteFilePath());
-        }
-    }
 
     // notify user if /tmp is mounted with `noexec` (#1693)
     QString jvmArgs = m_settings->get("JvmArgs").toString();
@@ -1255,60 +942,15 @@ bool Application::createSetupWizard()
     }();
     bool askjava = BuildConfig.JAVA_DOWNLOADER_ENABLED && !javaRequired && !settings()->get("AutomaticJavaDownload").toBool() &&
                    !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
-    bool languageRequired = settings()->get("Language").toString().isEmpty();
-    bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
-    bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
-    bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
-    bool login = !m_accounts->anyAccountIsValid() && (capabilities().testAnyFlags(Application::SupportsMSA));
-    bool themeInterventionRequired = !validWidgets || !validIcons;
-    bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
+    bool wizardRequired = javaRequired || askjava;
     if (wizardRequired) {
-        const bool darkMode = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-        // set default theme after going into theme wizard
-        if (!validIcons) {
-            QString defaultIconTheme;
-            if (QApplication::style()->name() == "breeze") {
-                defaultIconTheme = darkMode ? "breeze_dark" : "breeze_light";
-            } else {
-                defaultIconTheme = darkMode ? "flat_white" : "flat";
-            }
-
-            settings()->set("IconTheme", defaultIconTheme);
-        }
-        if (!validWidgets) {
-#if defined(Q_OS_LINUX)
-            const QString style = "system";
-#else
-            const QString style = darkMode ? QStringLiteral("dark") : QStringLiteral("bright");
-
-#endif
-
-            settings()->set("ApplicationTheme", style);
-        }
-
         m_themeManager->applyCurrentlySelectedTheme(true);
 
         SetupWizard setupWizard;
-        if (languageRequired) {
-            setupWizard.addPage(new LanguageWizardPage(&setupWizard));
-        }
-
         if (javaRequired) {
             setupWizard.addPage(new JavaWizardPage(&setupWizard));
         } else if (askjava) {
             setupWizard.addPage(new AutoJavaWizardPage(&setupWizard));
-        }
-
-        if (pasteInterventionRequired) {
-            setupWizard.addPage(new PasteWizardPage(&setupWizard));
-        }
-
-        if (themeInterventionRequired) {
-            setupWizard.addPage(new ThemeWizardPage(&setupWizard));
-        }
-
-        if (login) {
-            setupWizard.addPage(new LoginWizardPage(&setupWizard));
         }
         if (setupWizard.exec() != QDialog::Accepted) {
             qWarning() << "Setup wizard was not completed; continuing with the current settings";
@@ -1316,26 +958,6 @@ bool Application::createSetupWizard()
     }
 
     return wizardRequired;
-}
-
-bool Application::updaterEnabled()
-{
-#if defined(Q_OS_MACOS)
-    return BuildConfig.UPDATER_ENABLED;
-#else
-    return BuildConfig.UPDATER_ENABLED && QFileInfo(FS::PathCombine(m_rootPath, updaterBinaryName())).isFile();
-#endif
-}
-
-QString Application::updaterBinaryName()
-{
-    auto exeName = QStringLiteral("%1_updater").arg(BuildConfig.LAUNCHER_APP_BINARY_NAME);
-#if defined Q_OS_WIN32
-    exeName.append(".exe");
-#else
-    exeName.prepend("bin/");
-#endif
-    return exeName;
 }
 
 bool Application::event(QEvent* event)
@@ -1410,19 +1032,6 @@ void Application::performMainStartupAction()
         qDebug() << "<> Main window shown.";
     }
 
-    // initialize the updater
-    if (updaterEnabled()) {
-        qDebug() << "Initializing updater";
-#ifdef Q_OS_MACOS
-#if defined(SPARKLE_ENABLED)
-        m_updater.reset(new MacSparkleUpdater());
-#endif
-#else
-        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath));
-#endif
-        qDebug() << "<> Updater started.";
-    }
-
     {  // delete instances tmp dirctory
         auto instDir = m_settings->get("InstanceDir").toString();
         const QString tempRoot = FS::PathCombine(instDir, ".tmp");
@@ -1460,15 +1069,8 @@ void Application::messageReceived(const QByteArray& message)
     auto& command = received.command;
 
     if (status() != Initialized) {
-        bool isLoginAtempt = false;
-        if (command == "import") {
-            QString url = received.args["url"];
-            isLoginAtempt = !url.isEmpty() && normalizeImportUrl(url).scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
-        }
-        if (!isLoginAtempt) {
-            qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
-            return;
-        }
+        qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
+        return;
     }
 
     if (command == "activate") {
@@ -1525,11 +1127,6 @@ void Application::messageReceived(const QByteArray& message)
     }
 }
 
-TranslationsModel* Application::translations()
-{
-    return m_translations.get();
-}
-
 JavaInstallList* Application::javalist()
 {
     if (!m_javalist) {
@@ -1559,9 +1156,7 @@ bool Application::launch(MinecraftInstance* instance,
                          MinecraftAccountPtr accountToUse,
                          const QString& offlineName)
 {
-    if (m_updateRunning) {
-        qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
-    } else if (instance->canLaunch()) {
+    if (instance->canLaunch()) {
         if (instance->window() != nullptr) {
             if (!instance->window()->saveAll()) {
                 return false;
@@ -1571,7 +1166,6 @@ bool Application::launch(MinecraftInstance* instance,
         auto* controller = instance->launchController();
         controller->setInstance(instance);
         controller->setLaunchMode(mode);
-        controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
         controller->setTargetToJoin(std::move(targetToJoin));
         controller->setAccountToUse(std::move(accountToUse));
         controller->setOfflineName(offlineName);
@@ -1616,9 +1210,6 @@ void Application::closeCurrentWindow()
 void Application::addRunningInstance()
 {
     m_runningInstances++;
-    if (m_runningInstances == 1) {
-        emit updateAllowedChanged(false);
-    }
 }
 
 void Application::subRunningInstance()
@@ -1628,24 +1219,11 @@ void Application::subRunningInstance()
         return;
     }
     m_runningInstances--;
-    if (m_runningInstances == 0) {
-        emit updateAllowedChanged(true);
-    }
 }
 
 bool Application::shouldExitNow() const
 {
     return m_runningInstances == 0 && m_openWindows == 0;
-}
-
-bool Application::updatesAreAllowed() const
-{
-    return m_runningInstances == 0;
-}
-
-void Application::updateIsRunning(bool running)
-{
-    m_updateRunning = running;
 }
 
 void Application::controllerFinished()
@@ -1684,7 +1262,10 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
     {
         SettingsObject::Lock lock(APPLICATION->settings());
         PageDialog dlg(m_globalSettingsProvider.get(), std::move(openPage), parent);
-        connect(&dlg, &PageDialog::applied, this, &Application::globalSettingsApplied);
+        connect(&dlg, &PageDialog::applied, this, [this] {
+            updateCapabilities();
+            emit globalSettingsApplied();
+        });
         dlg.exec();
     }
 }
@@ -1697,7 +1278,6 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->activateWindow();
     } else {
         m_mainWindow = new MainWindow();
-        m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
 
         if (minimized) {
@@ -1707,7 +1287,6 @@ MainWindow* Application::showMainWindow(bool minimized)
         }
 
         m_mainWindow->checkInstancePathForProblems();
-        connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
         connect(m_mainWindow, &MainWindow::isClosing, this, [this] {
             m_mainWindow = nullptr;
             on_windowClose();
@@ -1715,23 +1294,6 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_openWindows++;
     }
     return m_mainWindow;
-}
-
-ViewLogWindow* Application::showLogWindow()
-{
-    if (m_viewLogWindow) {
-        m_viewLogWindow->setWindowState(m_viewLogWindow->windowState() & ~Qt::WindowMinimized);
-        m_viewLogWindow->raise();
-        m_viewLogWindow->activateWindow();
-    } else {
-        m_viewLogWindow = new ViewLogWindow();
-        connect(m_viewLogWindow, &ViewLogWindow::isClosing, this, [this] {
-            m_viewLogWindow = nullptr;
-            on_windowClose();
-        });
-        m_openWindows++;
-    }
-    return m_viewLogWindow;
 }
 
 InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, const QString& page)
@@ -1757,7 +1319,7 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
         window->raise();
         window->activateWindow();
     } else {
-        window = new InstanceWindow(instance);
+        window = new InstanceWindow(instance, m_mainWindow);
         m_openWindows++;
         connect(window, &InstanceWindow::isClosing, this, [this, instance] {
             instance->setWindow(nullptr);
@@ -1860,34 +1422,9 @@ Meta::Index* Application::metadataIndex()
 void Application::updateCapabilities()
 {
     m_capabilities = None;
-    if (!getMSAClientID().isEmpty()) {
-        m_capabilities |= SupportsMSA;
-    }
     if (!getFlameAPIKey().isEmpty()) {
         m_capabilities |= SupportsFlame;
     }
-
-#ifdef Q_OS_LINUX
-#ifdef ENABLE_GAMEMODE
-    if (gamemode_query_status() >= 0) {
-        m_capabilities |= SupportsGameMode;
-    }
-#endif
-
-    if (!LibraryUtils::findMangoHud().isEmpty()) {
-        m_capabilities |= SupportsMangoHud;
-    }
-#endif
-}
-
-void Application::detectLibraries()
-{
-#ifdef Q_OS_LINUX
-    m_detectedGLFWPath = LibraryUtils::find(BuildConfig.GLFW_LIBRARY_NAME);
-    m_detectedOpenALPath = LibraryUtils::find(BuildConfig.OPENAL_LIBRARY_NAME);
-    m_detectedSDLPath = LibraryUtils::find(BuildConfig.SDL_LIBRARY_NAME);
-    qDebug() << "Detected native libraries:" << m_detectedGLFWPath << m_detectedOpenALPath << m_detectedSDLPath;
-#endif
 }
 
 QString Application::getJarPath(const QString& jarFile)
@@ -1912,33 +1449,14 @@ QString Application::getJarPath(const QString& jarFile)
     return {};
 }
 
-QString Application::getMSAClientID()
-{
-    QString clientIDOverride = m_settings->get("MSAClientIDOverride").toString();
-    if (!clientIDOverride.isEmpty()) {
-        return clientIDOverride;
-    }
-
-    return BuildConfig.MSA_CLIENT_ID;
-}
-
 QString Application::getFlameAPIKey()
 {
-    QString keyOverride = m_settings->get("FlameKeyOverride").toString();
-    if (!keyOverride.isEmpty()) {
-        return keyOverride;
-    }
-
-    return BuildConfig.FLAME_API_KEY;
+    const QString keyOverride = m_settings->get("FlameKeyOverride").toString();
+    return keyOverride.isEmpty() ? BuildConfig.FLAME_API_KEY : keyOverride;
 }
 
 QString Application::getModrinthAPIToken()
 {
-    QString tokenOverride = m_settings->get("ModrinthToken").toString();
-    if (!tokenOverride.isEmpty()) {
-        return tokenOverride;
-    }
-
     return {};
 }
 
@@ -2036,17 +1554,6 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
         qWarning() << "<> Migration was skipped, due to existing data";
     }
     return true;
-}
-
-void Application::triggerUpdateCheck()
-{
-    if (m_updater) {
-        qDebug() << "Checking for updates.";
-        m_updater->setBetaAllowed(false);  // There are no other channels than stable
-        m_updater->checkForUpdates();
-    } else {
-        qDebug() << "Updater not available.";
-    }
 }
 
 QUrl Application::normalizeImportUrl(const QString& url)

@@ -69,7 +69,6 @@ class Config {
      */
     QString VERSION_CHANNEL;
 
-    bool UPDATER_ENABLED = false;
     bool JAVA_DOWNLOADER_ENABLED = false;
 
     /// A short string identifying this build's platform or distribution.
@@ -96,15 +95,6 @@ class Config {
     /// A String identifying the compiler target processor
     QString COMPILER_TARGET_SYSTEM_PROCESSOR;
 
-    /// URL for the updater's channel
-    QString UPDATER_GITHUB_REPO;
-
-    /// The public key used to sign releases for the Sparkle updater appcast
-    QString MAC_SPARKLE_PUB_KEY;
-
-    /// URL for the Sparkle updater's appcast
-    QString MAC_SPARKLE_APPCAST_URL;
-
     /// User-Agent to use.
     QString USER_AGENT;
 
@@ -118,42 +108,6 @@ class Config {
     QString GIT_REFSPEC;
 
     /**
-     * This is used to fetch the news RSS feed.
-     * It defaults in CMakeLists.txt to "https://multimc.org/rss.xml"
-     */
-    QString NEWS_RSS_URL;
-
-    /**
-     * URL that gets opened when the user clicks "More News"
-     */
-    QString NEWS_OPEN_URL;
-
-    /**
-     * URL that gets opened when the user clicks 'Launcher Help'
-     */
-    QString WIKI_URL;
-
-    /**
-     * URL (with arg %1 to be substituted with page-id) that gets opened when the user requests help in a dialog window
-     */
-    QString HELP_URL;
-
-    /**
-     * URL that gets opened when the user succesfully logins.
-     */
-    QString LOGIN_CALLBACK_URL;
-
-    /**
-     * Client ID you can get from Imgur when you register an application
-     */
-    QString IMGUR_CLIENT_ID;
-
-    /**
-     * Client ID you can get from Microsoft Identity Platform when you register an application
-     */
-    QString MSA_CLIENT_ID;
-
-    /**
      * Client API key for CurseForge
      */
     QString FLAME_API_KEY;
@@ -163,34 +117,9 @@ class Config {
      */
     QString META_URL;
 
-    QString GLFW_LIBRARY_NAME;
-    QString OPENAL_LIBRARY_NAME;
-    QString SDL_LIBRARY_NAME;
-
-    QString BUG_TRACKER_URL;
-    QString TRANSLATIONS_URL;
-    QString MATRIX_URL;
-    QString DISCORD_URL;
-    QString SUBREDDIT_URL;
-
     QString DEFAULT_RESOURCE_BASE = "https://resources.download.minecraft.net/";
     QString LIBRARY_BASE = "https://libraries.minecraft.net/";
-    QString IMGUR_BASE_URL = "https://api.imgur.com/3/";
     QString LEGACY_FMLLIBS_BASE_URL;
-    QString TRANSLATION_FILES_URL;
-
-    QString FTB_API_BASE_URL = "https://api.feed-the-beast.com/v1/modpacks/public";
-
-    QString LEGACY_FTB_CDN_BASE_URL = "https://dist.creeper.host/FTB2/";
-
-    QString ATL_DOWNLOAD_SERVER_URL = "https://download.nodecdn.net/containers/atl/";
-    QString ATL_API_BASE_URL = "https://api.atlauncher.com/v1/";
-
-    QString TECHNIC_API_BASE_URL = "https://api.technicpack.net/";
-    /**
-     * The build that is reported to the Technic API.
-     */
-    QString TECHNIC_API_BUILD = "multimc";
 
     QString MODRINTH_STAGING_URL = "https://staging-api.modrinth.com/v2";
     QString MODRINTH_PROD_URL = "https://api.modrinth.com/v2";

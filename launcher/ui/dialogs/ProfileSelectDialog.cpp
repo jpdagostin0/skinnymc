@@ -82,11 +82,6 @@ bool ProfileSelectDialog::useAsGlobalDefault() const
     return ui->globalDefaultCheck->isChecked();
 }
 
-bool ProfileSelectDialog::useAsInstDefaullt() const
-{
-    return ui->instDefaultCheck->isChecked();
-}
-
 void ProfileSelectDialog::on_buttonBox_accepted()
 {
     QModelIndexList selection = ui->view->selectionModel()->selectedIndexes();

@@ -25,6 +25,7 @@
 #include "net/NetJob.h"
 
 #include "ui/widgets/ProjectItem.h"
+#include "ui/Icons.h"
 
 namespace ResourceDownload {
 
@@ -99,7 +100,7 @@ auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
                     return iconOrNone.value();
                 }
 
-                return QIcon::fromTheme("screenshot-placeholder");
+                return Icons::get("screenshot-placeholder");
             }
             return {};
         }

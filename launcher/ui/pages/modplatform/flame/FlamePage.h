@@ -42,6 +42,7 @@
 #include "ui/pages/modplatform/ModpackProviderBasePage.h"
 #include "ui/widgets/ModFilterWidget.h"
 #include "ui/widgets/ProgressWidget.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class FlamePage;
@@ -60,7 +61,7 @@ class FlamePage : public QWidget, public ModpackProviderBasePage {
     explicit FlamePage(NewInstanceDialog* dialog, QWidget* parent = 0);
     ~FlamePage() override;
     QString displayName() const override { return "CurseForge"; }
-    QIcon icon() const override { return QIcon::fromTheme("flame"); }
+    QIcon icon() const override { return Icons::get("flame"); }
     QString id() const override { return "flame"; }
     QString helpPage() const override { return "Flame-platform"; }
     bool shouldDisplay() const override;

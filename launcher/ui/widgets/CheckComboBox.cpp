@@ -159,11 +159,6 @@ void CheckComboBox::toggleCheckState(int index)
     emitCheckedItemsChanged();
 }
 
-Qt::CheckState CheckComboBox::itemCheckState(int index) const
-{
-    return static_cast<Qt::CheckState>(itemData(index, Qt::CheckStateRole).toInt());
-}
-
 void CheckComboBox::setItemCheckState(int index, Qt::CheckState state)
 {
     setItemData(index, state, Qt::CheckStateRole);

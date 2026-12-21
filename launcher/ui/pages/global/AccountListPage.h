@@ -42,6 +42,7 @@
 #include "ui/pages/BasePage.h"
 
 #include "minecraft/auth/AccountList.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class AccountListPage;
@@ -58,9 +59,9 @@ class AccountListPage : public QMainWindow, public BasePage {
     QString displayName() const override { return tr("Accounts"); }
     QIcon icon() const override
     {
-        auto icon = QIcon::fromTheme("accounts");
+        auto icon = Icons::get("accounts");
         if (icon.isNull()) {
-            icon = QIcon::fromTheme("noaccount");
+            icon = Icons::get("noaccount");
         }
         return icon;
     }
@@ -69,13 +70,10 @@ class AccountListPage : public QMainWindow, public BasePage {
     void retranslate() override;
 
    public slots:
-    void on_actionAddMicrosoft_triggered();
     void on_actionAddOffline_triggered();
     void on_actionRemove_triggered();
-    void on_actionRefresh_triggered();
     void on_actionSetDefault_triggered();
     void on_actionNoDefault_triggered();
-    void on_actionManageSkins_triggered();
     void on_actionMoveUp_triggered();
     void on_actionMoveDown_triggered();
 

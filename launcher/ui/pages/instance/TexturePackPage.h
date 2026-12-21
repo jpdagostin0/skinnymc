@@ -44,6 +44,7 @@
 #include "ui_ExternalResourcesPage.h"
 
 #include "minecraft/mod/TexturePackFolderModel.h"
+#include "ui/Icons.h"
 
 class TexturePackPage : public ExternalResourcesPage {
     Q_OBJECT
@@ -51,7 +52,7 @@ class TexturePackPage : public ExternalResourcesPage {
     explicit TexturePackPage(MinecraftInstance* instance, TexturePackFolderModel* model, QWidget* parent = nullptr);
 
     QString displayName() const override { return tr("Texture packs"); }
-    QIcon icon() const override { return QIcon::fromTheme("resourcepacks"); }
+    QIcon icon() const override { return Icons::get("resourcepacks"); }
     QString id() const override { return "texturepacks"; }
     QString helpPage() const override { return "Texture-packs"; }
 

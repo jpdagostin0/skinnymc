@@ -2,7 +2,6 @@
   addDriverRunpath,
   alsa-lib,
   flite,
-  gamemode,
   glfw3-minecraft,
   jdk17,
   jdk21,
@@ -24,7 +23,7 @@
   openal,
   pciutils,
   pipewire,
-  prismlauncher-unwrapped,
+  skinnymc-unwrapped,
   sdl3,
   stdenv,
   symlinkJoin,
@@ -37,14 +36,12 @@
   additionalLibs ? [ ],
   additionalPrograms ? [ ],
   controllerSupport ? stdenv.hostPlatform.isLinux,
-  gamemodeSupport ? stdenv.hostPlatform.isLinux,
   jdks ? [
     jdk25
     jdk21
     jdk17
     jdk8
   ],
-  msaClientID ? null,
   textToSpeechSupport ? stdenv.hostPlatform.isLinux,
 }:
 
@@ -57,13 +54,13 @@ assert lib.assertMsg (
 ) "textToSpeechSupport only has an effect on Linux.";
 
 let
-  prismlauncher' = prismlauncher-unwrapped.override { inherit msaClientID; };
+  skinnymc' = skinnymc-unwrapped;
 in
 
 symlinkJoin {
-  name = "prismlauncher-${prismlauncher'.version}";
+  name = "skinnymc-${skinnymc'.version}";
 
-  paths = [ prismlauncher' ];
+  paths = [ skinnymc' ];
 
   nativeBuildInputs = [
     kdePackages.wrapQtAppsHook
@@ -117,7 +114,6 @@ symlinkJoin {
         vulkan-loader # VulkanMod's lwjgl
       ]
       ++ lib.optional textToSpeechSupport flite
-      ++ lib.optional gamemodeSupport gamemode.lib
       ++ lib.optional controllerSupport libusb1
       ++ additionalLibs;
 
@@ -130,8 +126,8 @@ symlinkJoin {
 
     in
     [
-      "--set NIX_LAUNCHER_WRAPPER ${placeholder "out"}/bin/prismlauncher"
-      "--prefix PRISMLAUNCHER_JAVA_PATHS : ${lib.makeSearchPath "bin/java" jdks}"
+      "--set NIX_LAUNCHER_WRAPPER ${placeholder "out"}/bin/skinnymc"
+      "--prefix SKINNYMC_JAVA_PATHS : ${lib.makeSearchPath "bin/java" jdks}"
     ]
     ++ lib.optionals stdenv.hostPlatform.isLinux [
       "--set LD_LIBRARY_PATH ${addDriverRunpath.driverLink}/lib:${lib.makeLibraryPath runtimeLibs}"
@@ -139,7 +135,7 @@ symlinkJoin {
     ];
 
   meta = {
-    inherit (prismlauncher'.meta)
+    inherit (skinnymc'.meta)
       description
       longDescription
       homepage

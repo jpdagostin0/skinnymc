@@ -5,7 +5,7 @@
 #include <QItemSelection>
 
 #include "modplatform/ResourceType.h"
-#include "ui/instanceview/InstanceProxyModel.h"
+#include "ui/InstanceProxyModel.h"
 
 namespace Ui {
 class ImportResourceDialog;

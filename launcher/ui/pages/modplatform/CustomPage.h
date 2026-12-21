@@ -40,6 +40,7 @@
 #include "BaseVersion.h"
 #include "minecraft/ModLoaderType.h"
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class CustomPage;
@@ -54,7 +55,7 @@ class CustomPage : public QWidget, public BasePage {
     explicit CustomPage(NewInstanceDialog* dialog, QWidget* parent = nullptr);
     ~CustomPage() override;
     QString displayName() const override { return tr("Custom"); }
-    QIcon icon() const override { return QIcon::fromTheme("minecraft"); }
+    QIcon icon() const override { return Icons::get("minecraft"); }
     QString id() const override { return "vanilla"; }
     QString helpPage() const override { return "Vanilla-platform"; }
     bool shouldDisplay() const override;

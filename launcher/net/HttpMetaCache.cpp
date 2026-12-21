@@ -169,24 +169,6 @@ auto HttpMetaCache::evictEntry(MetaEntryPtr entry) -> bool
     return true;
 }
 
-// returns true on success, false otherwise
-auto HttpMetaCache::evictAll() -> bool
-{
-    bool ret = true;
-    for (QString& base : m_entries.keys()) {
-        EntryMap& map = m_entries[base];
-        qCDebug(taskHttpMetaCacheLogC) << "Evicting base" << base;
-        for (MetaEntryPtr entry : map.entry_list) {
-            if (!evictEntry(entry))
-                qCWarning(taskHttpMetaCacheLogC) << "Unexpected missing cache entry" << entry->m_basePath;
-        }
-        map.entry_list.clear();
-        // AND all return codes together so the result is true iff all runs of deletePath() are true
-        ret &= FS::deleteContents(map.base_path);
-    }
-    return ret;
-}
-
 auto HttpMetaCache::staleEntry(QString base, QString resource_path) -> MetaEntryPtr
 {
     auto foo = new MetaEntry();

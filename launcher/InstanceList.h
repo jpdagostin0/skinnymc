@@ -50,7 +50,6 @@ class QFileSystemWatcher;
 class InstanceTask;
 
 using InstanceId = QString;
-using GroupId = QString;
 using InstanceLocator = std::pair<MinecraftInstance*, int>;
 
 struct TrashShortcutItem {
@@ -62,13 +61,7 @@ struct TrashHistoryItem {
     QString id;
     QString path;
     QString trashPath;
-    QString groupName;
     QList<TrashShortcutItem> shortcuts;
-};
-
-struct GroupData {
-    QString iconKey = "";
-    int refs = 0;
 };
 
 class InstanceList : public QAbstractListModel {
@@ -87,7 +80,6 @@ class InstanceList : public QAbstractListModel {
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
 
     enum AdditionalRoles {
-        GroupRole = Qt::UserRole,
         InstancePointerRole = 0x34B1CB48,  ///< Return pointer to real instance
         InstanceIDRole = 0x34B1CB49        ///< Return id if the instance
     };
@@ -111,17 +103,6 @@ class InstanceList : public QAbstractListModel {
     /* O(n) */
     MinecraftInstance* getInstanceByManagedName(const QString& managedName) const;
     QModelIndex getInstanceIndexById(const QString& id) const;
-    QStringList getGroups();
-    bool isGroupCollapsed(const QString& groupName);
-
-    GroupId getInstanceGroup(const InstanceId& id) const;
-    void setInstanceGroup(const InstanceId& id, GroupId name);
-
-    QString getGroupIconKey(const GroupId& groupName) const;
-    void setGroupIconKey(const GroupId& groupName, const QString& iconKey);
-
-    void deleteGroup(const GroupId& name);
-    void renameGroup(const GroupId& src, const GroupId& dst);
     bool trashInstance(const InstanceId& id);
     bool trashedSomething() const;
     bool undoTrashInstance();
@@ -142,9 +123,7 @@ class InstanceList : public QAbstractListModel {
      * should_override is used when another similar instance already exists, and we want to override it
      * - for instance, when updating it.
      */
-    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName);
-
-    int64_t getTotalPlayTime();
+    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask);
 
     Qt::DropActions supportedDragActions() const override;
 
@@ -165,44 +144,28 @@ class InstanceList : public QAbstractListModel {
    signals:
     void instancesChanged();
     void instanceSelectRequest(QString instanceId);
-    void groupsChanged(QSet<QString> groups);
 
    public slots:
     void on_InstFolderChanged(const Setting& setting, const QVariant& value);
-    void on_GroupStateChanged(const QString& group, bool collapsed);
 
    private slots:
     void propertiesChanged(MinecraftInstance* inst);
     void instanceDirContentsChanged(const QString& path);
 
    private:
-    void updateTotalPlayTime();
     void add(std::vector<std::unique_ptr<MinecraftInstance>>& list);
-    void loadGroupList();
-    void saveGroupList();
     QList<InstanceId> discoverInstances();
     std::unique_ptr<MinecraftInstance> loadInstance(const InstanceId& id);
 
-    void increaseGroupCount(const QString& group);
-    void decreaseGroupCount(const QString& group);
-
    private:
-    int64_t m_totalPlayTime = 0;
     std::vector<std::unique_ptr<MinecraftInstance>> m_instances;
-    // id -> refs
-    QMap<QString, GroupData> m_groupDataCache;
 
     SettingsObject* m_globalSettings;
     QStringList m_instDirs;
     QHash<InstanceId, QString> m_instanceRootDirMap;
     QString rootDirOf(const InstanceId& id) const;
     QFileSystemWatcher* m_watcher;
-    // FIXME: this is so inefficient that looking at it is almost painful.
-    QSet<QString> m_collapsedGroups;
-    QMap<InstanceId, GroupId> m_instanceGroupIndex;
     QSet<InstanceId> m_instanceSet;
-    bool m_groupsLoaded = false;
-    bool m_instancesProbed = false;
 
     QStack<TrashHistoryItem> m_trashHistory;
 };

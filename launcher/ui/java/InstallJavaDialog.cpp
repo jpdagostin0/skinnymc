@@ -17,6 +17,7 @@
  */
 
 #include "InstallJavaDialog.h"
+#include "ui/Icons.h"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -106,7 +107,7 @@ class InstallJavaPage : public QWidget, public BasePage {
 
     QString id() const override { return m_uid; }
     QString displayName() const override { return m_name; }
-    QIcon icon() const override { return QIcon::fromTheme(m_iconName); }
+    QIcon icon() const override { return Icons::get(m_iconName); }
 
     void openedImpl() override
     {

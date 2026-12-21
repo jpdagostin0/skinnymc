@@ -45,6 +45,4 @@ struct MessageLevel : EnumWrapper<MessageLevel, MessageLevelValue> {
     /* Get message level from a line. Line is modified if it was successful. */
     static MessageLevel takeFromLine(QString& line);
 
-    /* Get message level from a line from the launcher log. Line is modified if it was successful. */
-    static MessageLevel takeFromLauncherLine(QString& line);
 };

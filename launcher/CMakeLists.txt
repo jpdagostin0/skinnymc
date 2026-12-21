@@ -98,9 +98,6 @@ if (UNIX AND NOT CYGWIN AND NOT APPLE)
     set(CORE_SOURCES
     ${CORE_SOURCES}
 
-    # LibraryUtils
-    LibraryUtils.h
-    LibraryUtils.cpp
     )
 endif()
 
@@ -120,8 +117,6 @@ set(NET_SOURCES
     net/NetJob.cpp
     net/NetJob.h
     net/NetUtils.h
-    net/PasteUpload.cpp
-    net/PasteUpload.h
     net/Sink.h
     net/Validator.h
     net/HeaderProxy.h
@@ -139,14 +134,10 @@ set(LAUNCH_SOURCES
     launch/steps/CheckJava.h
     launch/steps/LookupServerAddress.cpp
     launch/steps/LookupServerAddress.h
-    launch/steps/LaunchCommand.cpp
-    launch/steps/LaunchCommand.h
     launch/steps/TextPrint.cpp
     launch/steps/TextPrint.h
     launch/steps/QuitAfterGameStop.cpp
     launch/steps/QuitAfterGameStop.h
-    launch/steps/PrintServers.cpp
-    launch/steps/PrintServers.h
     launch/LaunchStep.cpp
     launch/LaunchStep.h
     launch/LaunchTask.cpp
@@ -157,37 +148,6 @@ set(LAUNCH_SOURCES
     launch/TaskStepWrapper.h
     logs/LogParser.cpp
     logs/LogParser.h
-)
-
-# Old update system
-set(UPDATE_SOURCES
-    updater/ExternalUpdater.h
-)
-
-set(MAC_UPDATE_SOURCES
-    updater/MacSparkleUpdater.h
-    updater/MacSparkleUpdater.mm
-)
-
-set(PRISM_UPDATE_SOURCES
-    updater/PrismExternalUpdater.h
-    updater/PrismExternalUpdater.cpp
-)
-
-# Backend for the news bar... there's usually no news.
-set(NEWS_SOURCES
-    # News System
-    news/NewsChecker.h
-    news/NewsChecker.cpp
-    news/NewsEntry.h
-    news/NewsEntry.cpp
-)
-
-# Icon interface
-set(ICONS_SOURCES
-    # Icons System and related code
-    icons/IconUtils.h
-    icons/IconUtils.cpp
 )
 
 # Support for Minecraft instances and launch
@@ -204,31 +164,8 @@ set(MINECRAFT_SOURCES
     minecraft/auth/AccountList.h
     minecraft/auth/AuthSession.cpp
     minecraft/auth/AuthSession.h
-    minecraft/auth/AuthStep.h
     minecraft/auth/MinecraftAccount.cpp
     minecraft/auth/MinecraftAccount.h
-    minecraft/auth/Parsers.cpp
-    minecraft/auth/Parsers.h
-
-    minecraft/auth/AuthFlow.cpp
-    minecraft/auth/AuthFlow.h
-
-    minecraft/auth/steps/EntitlementsStep.cpp
-    minecraft/auth/steps/EntitlementsStep.h
-    minecraft/auth/steps/GetSkinStep.cpp
-    minecraft/auth/steps/GetSkinStep.h
-    minecraft/auth/steps/LauncherLoginStep.cpp
-    minecraft/auth/steps/LauncherLoginStep.h
-    minecraft/auth/steps/MinecraftProfileStep.cpp
-    minecraft/auth/steps/MinecraftProfileStep.h
-    minecraft/auth/steps/MSADeviceCodeStep.cpp
-    minecraft/auth/steps/MSADeviceCodeStep.h
-    minecraft/auth/steps/MSAStep.cpp
-    minecraft/auth/steps/MSAStep.h
-    minecraft/auth/steps/XboxAuthorizationStep.cpp
-    minecraft/auth/steps/XboxAuthorizationStep.h
-    minecraft/auth/steps/XboxUserStep.cpp
-    minecraft/auth/steps/XboxUserStep.h
 
     minecraft/update/AssetUpdateTask.h
     minecraft/update/AssetUpdateTask.cpp
@@ -360,22 +297,7 @@ set(MINECRAFT_SOURCES
     minecraft/AssetsUtils.h
     minecraft/AssetsUtils.cpp
 
-    # Minecraft skins
-    minecraft/skins/SkinRequests.cpp
-    minecraft/skins/SkinRequests.h
-    minecraft/skins/SkinModel.cpp
-    minecraft/skins/SkinModel.h
-    minecraft/skins/SkinList.cpp
-    minecraft/skins/SkinList.h
-
     minecraft/Agent.h)
-
-# the screenshots feature
-set(SCREENSHOTS_SOURCES
-    screenshots/Screenshot.h
-    screenshots/ImgurAPI.h
-    screenshots/ImgurAPI.cpp
-)
 
 set(TASKS_SOURCES
     # Tasks
@@ -432,27 +354,6 @@ set(JAVA_SOURCES
     ui/java/VersionList.cpp
 )
 
-set(TRANSLATIONS_SOURCES
-    translations/TranslationsModel.h
-    translations/TranslationsModel.cpp
-    translations/POTranslator.h
-    translations/POTranslator.cpp
-)
-
-set(TOOLS_SOURCES
-    # Tools
-    tools/BaseExternalTool.cpp
-    tools/BaseExternalTool.h
-    tools/BaseProfiler.cpp
-    tools/BaseProfiler.h
-    tools/JProfiler.cpp
-    tools/JProfiler.h
-    tools/JVisualVM.cpp
-    tools/JVisualVM.h
-    tools/GenericProfiler.cpp
-    tools/GenericProfiler.h
-)
-
 set(META_SOURCES
     # Metadata sources
     meta/JsonFormat.cpp
@@ -496,27 +397,6 @@ set(API_SOURCES
     modplatform/helpers/ExportToModList.cpp
 )
 
-set(FTB_SOURCES
-    modplatform/legacy_ftb/PackFetchTask.h
-    modplatform/legacy_ftb/PackFetchTask.cpp
-    modplatform/legacy_ftb/PackInstallTask.h
-    modplatform/legacy_ftb/PackInstallTask.cpp
-    modplatform/legacy_ftb/PrivatePackManager.h
-    modplatform/legacy_ftb/PrivatePackManager.cpp
-
-    modplatform/legacy_ftb/PackHelpers.h
-
-    modplatform/import_ftb/PackInstallTask.h
-    modplatform/import_ftb/PackInstallTask.cpp
-    modplatform/import_ftb/PackHelpers.h
-    modplatform/import_ftb/PackHelpers.cpp
-
-    modplatform/ftb/FTBPackInstallTask.h
-    modplatform/ftb/FTBPackInstallTask.cpp
-    modplatform/ftb/FTBPackManifest.h
-    modplatform/ftb/FTBPackManifest.cpp
-)
-
 set(FLAME_SOURCES
     # Flame
     modplatform/flame/FlameModIndex.cpp
@@ -549,29 +429,6 @@ set(PACKWIZ_SOURCES
     modplatform/packwiz/Packwiz.cpp
 )
 
-
-set(TECHNIC_SOURCES
-    modplatform/technic/SingleZipPackInstallTask.h
-    modplatform/technic/SingleZipPackInstallTask.cpp
-    modplatform/technic/SolderPackInstallTask.h
-    modplatform/technic/SolderPackInstallTask.cpp
-    modplatform/technic/SolderPackManifest.h
-    modplatform/technic/SolderPackManifest.cpp
-    modplatform/technic/TechnicPackProcessor.h
-    modplatform/technic/TechnicPackProcessor.cpp
-)
-
-set(ATLAUNCHER_SOURCES
-    modplatform/atlauncher/ATLPackIndex.cpp
-    modplatform/atlauncher/ATLPackIndex.h
-    modplatform/atlauncher/ATLPackInstallTask.cpp
-    modplatform/atlauncher/ATLPackInstallTask.h
-    modplatform/atlauncher/ATLPackManifest.cpp
-    modplatform/atlauncher/ATLPackManifest.h
-    modplatform/atlauncher/ATLShareCode.cpp
-    modplatform/atlauncher/ATLShareCode.h
-)
-
 set(LINKEXE_SOURCES
     console/WindowsConsole.h
     console/WindowsConsole.cpp
@@ -586,71 +443,6 @@ set(LINKEXE_SOURCES
     DesktopServices.h
     DesktopServices.cpp
 )
-
-set(PRISMUPDATER_SOURCES
-    updater/prismupdater/PrismUpdater.h
-    updater/prismupdater/PrismUpdater.cpp
-    updater/prismupdater/UpdaterDialogs.h
-    updater/prismupdater/UpdaterDialogs.cpp
-    updater/prismupdater/GitHubRelease.h
-    updater/prismupdater/GitHubRelease.cpp
-
-    Json.h
-    Json.cpp
-    FileSystem.h
-    FileSystem.cpp
-    StringUtils.h
-    StringUtils.cpp
-    DesktopServices.h
-    DesktopServices.cpp
-    Version.h
-    Version.cpp
-    Markdown.h
-    Markdown.cpp
-
-    # Zip
-    MMCZip.h
-    MMCZip.cpp
-    archive/ArchiveReader.cpp
-    archive/ArchiveReader.h
-    archive/ArchiveWriter.cpp
-    archive/ArchiveWriter.h
-
-    # Time
-    MMCTime.h
-    MMCTime.cpp
-
-    net/ByteArraySink.h
-    net/ChecksumValidator.h
-    net/FileSink.cpp
-    net/FileSink.h
-    net/HttpMetaCache.cpp
-    net/HttpMetaCache.h
-    net/Logging.h
-    net/Logging.cpp
-    net/Request.cpp
-    net/Request.h
-    net/NetJob.cpp
-    net/NetJob.h
-    net/NetUtils.h
-    net/Sink.h
-    net/Validator.h
-    net/HeaderProxy.h
-    net/RawHeaderProxy.h
-
-    ui/dialogs/ProgressDialog.cpp
-    ui/dialogs/ProgressDialog.h
-    ui/widgets/SubTaskProgressBar.h
-    ui/widgets/SubTaskProgressBar.cpp
-)
-
-if(WIN32)
-    set(PRISMUPDATER_SOURCES
-        console/WindowsConsole.h
-        console/WindowsConsole.cpp
-        ${PRISMUPDATER_SOURCES}
-    )
-endif()
 
 ######## Logging categories ########
 
@@ -726,8 +518,6 @@ ecm_qt_export_logging_category(
     EXPORT "${Launcher_Name}"
 )
 
-
-
 if(KDE_INSTALL_LOGGINGCATEGORIESDIR)  # only install if there is a standard path for this
     ecm_qt_install_logging_categories(
         EXPORT "${Launcher_Name}"
@@ -741,31 +531,16 @@ set(LOGIC_SOURCES
     ${CORE_SOURCES}
     ${NET_SOURCES}
     ${LAUNCH_SOURCES}
-    ${UPDATE_SOURCES}
-    ${NEWS_SOURCES}
     ${MINECRAFT_SOURCES}
-    ${SCREENSHOTS_SOURCES}
     ${TASKS_SOURCES}
     ${SETTINGS_SOURCES}
     ${JAVA_SOURCES}
-    ${TRANSLATIONS_SOURCES}
-    ${TOOLS_SOURCES}
     ${META_SOURCES}
-    ${ICONS_SOURCES}
     ${API_SOURCES}
-    ${FTB_SOURCES}
     ${FLAME_SOURCES}
     ${MODRINTH_SOURCES}
     ${PACKWIZ_SOURCES}
-    ${TECHNIC_SOURCES}
-    ${ATLAUNCHER_SOURCES}
 )
-
-if(APPLE AND Launcher_ENABLE_UPDATER)
-    set (LOGIC_SOURCES ${LOGIC_SOURCES} ${MAC_UPDATE_SOURCES})
-else()
-    set (LOGIC_SOURCES ${LOGIC_SOURCES} ${PRISM_UPDATE_SOURCES})
-endif()
 
 SET(LAUNCHER_SOURCES
     # Application base
@@ -791,15 +566,7 @@ SET(LAUNCHER_SOURCES
     Markdown.h
     Markdown.cpp
 
-    # Super secret!
-    KonamiCode.h
-    KonamiCode.cpp
-
     # Icons
-    icons/MMCIcon.h
-    icons/MMCIcon.cpp
-    icons/IconList.h
-    icons/IconList.cpp
 
     # log utils
     logs/AnonymizeLog.cpp
@@ -809,9 +576,9 @@ SET(LAUNCHER_SOURCES
     ui/MainWindow.h
     ui/MainWindow.cpp
     ui/InstanceWindow.h
+    ui/PopupWindow.h
+    ui/PopupWindow.cpp
     ui/InstanceWindow.cpp
-    ui/ViewLogWindow.h
-    ui/ViewLogWindow.cpp
 
     # GUI - utilities
     ui/GuiUtil.h
@@ -833,39 +600,16 @@ SET(LAUNCHER_SOURCES
     ui/setupwizard/BaseWizardPage.h
     ui/setupwizard/JavaWizardPage.cpp
     ui/setupwizard/JavaWizardPage.h
-    ui/setupwizard/LanguageWizardPage.cpp
-    ui/setupwizard/LanguageWizardPage.h
-    ui/setupwizard/PasteWizardPage.cpp
-    ui/setupwizard/PasteWizardPage.h
-    ui/setupwizard/ThemeWizardPage.h
     ui/setupwizard/AutoJavaWizardPage.cpp
     ui/setupwizard/AutoJavaWizardPage.h
-    ui/setupwizard/LoginWizardPage.cpp
-    ui/setupwizard/LoginWizardPage.h
 
     # GUI - themes
-    ui/themes/FusionTheme.cpp
-    ui/themes/FusionTheme.h
-    ui/themes/BrightTheme.cpp
-    ui/themes/BrightTheme.h
-    ui/themes/CustomTheme.cpp
-    ui/themes/CustomTheme.h
-    ui/themes/DarkTheme.cpp
-    ui/themes/DarkTheme.h
-    ui/themes/ITheme.cpp
-    ui/themes/ITheme.h
     ui/themes/HintOverrideProxyStyle.cpp
     ui/themes/HintOverrideProxyStyle.h
-    ui/themes/SystemTheme.cpp
-    ui/themes/SystemTheme.h
-    ui/themes/IconTheme.cpp
-    ui/themes/IconTheme.h
     ui/themes/ThemeManager.cpp
+    ui/Icons.h
+    ui/Icons.cpp
     ui/themes/ThemeManager.h
-    ui/themes/CatPack.cpp
-    ui/themes/CatPack.h
-    ui/themes/CatPainter.cpp
-    ui/themes/CatPainter.h
 
     # Processes
     LaunchMode.h
@@ -901,39 +645,20 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ShaderPackPage.cpp
     ui/pages/instance/ModFolderPage.cpp
     ui/pages/instance/ModFolderPage.h
-    ui/pages/instance/NotesPage.cpp
-    ui/pages/instance/NotesPage.h
     ui/pages/instance/LogPage.cpp
     ui/pages/instance/LogPage.h
     ui/pages/instance/InstanceSettingsPage.h
-    ui/pages/instance/ScreenshotsPage.cpp
-    ui/pages/instance/ScreenshotsPage.h
-    ui/pages/instance/OtherLogsPage.cpp
-    ui/pages/instance/OtherLogsPage.h
-    ui/pages/instance/ServersPage.cpp
-    ui/pages/instance/ServersPage.h
     ui/pages/instance/WorldListPage.cpp
     ui/pages/instance/WorldListPage.h
-    ui/pages/instance/McClient.cpp
-    ui/pages/instance/McClient.h
-    ui/pages/instance/McResolver.cpp
-    ui/pages/instance/McResolver.h
-    ui/pages/instance/ServerPingTask.cpp
-    ui/pages/instance/ServerPingTask.h
 
     # GUI - global settings pages
     ui/pages/global/AccountListPage.cpp
     ui/pages/global/AccountListPage.h
-    ui/pages/global/ExternalToolsPage.cpp
-    ui/pages/global/ExternalToolsPage.h
     ui/pages/global/JavaPage.cpp
     ui/pages/global/JavaPage.h
-    ui/pages/global/LanguagePage.cpp
-    ui/pages/global/LanguagePage.h
     ui/pages/global/MinecraftPage.h
     ui/pages/global/LauncherPage.cpp
     ui/pages/global/LauncherPage.h
-    ui/pages/global/AppearancePage.h
     ui/pages/global/ProxyPage.cpp
     ui/pages/global/ProxyPage.h
     ui/pages/global/APIPage.cpp
@@ -970,34 +695,6 @@ SET(LAUNCHER_SOURCES
 
     ui/pages/modplatform/ModpackProviderBasePage.h
 
-    ui/pages/modplatform/atlauncher/AtlFilterModel.cpp
-    ui/pages/modplatform/atlauncher/AtlFilterModel.h
-    ui/pages/modplatform/atlauncher/AtlListModel.cpp
-    ui/pages/modplatform/atlauncher/AtlListModel.h
-    ui/pages/modplatform/atlauncher/AtlOptionalModDialog.cpp
-    ui/pages/modplatform/atlauncher/AtlOptionalModDialog.h
-    ui/pages/modplatform/atlauncher/AtlPage.cpp
-    ui/pages/modplatform/atlauncher/AtlPage.h
-    ui/pages/modplatform/atlauncher/AtlUserInteractionSupportImpl.cpp
-    ui/pages/modplatform/atlauncher/AtlUserInteractionSupportImpl.h
-
-    ui/pages/modplatform/ftb/FtbFilterModel.cpp
-    ui/pages/modplatform/ftb/FtbFilterModel.h
-    ui/pages/modplatform/ftb/FtbListModel.cpp
-    ui/pages/modplatform/ftb/FtbListModel.h
-    ui/pages/modplatform/ftb/FtbPage.cpp
-    ui/pages/modplatform/ftb/FtbPage.h
-
-    ui/pages/modplatform/legacy_ftb/Page.cpp
-    ui/pages/modplatform/legacy_ftb/Page.h
-    ui/pages/modplatform/legacy_ftb/ListModel.h
-    ui/pages/modplatform/legacy_ftb/ListModel.cpp
-
-    ui/pages/modplatform/import_ftb/ImportFTBPage.cpp
-    ui/pages/modplatform/import_ftb/ImportFTBPage.h
-    ui/pages/modplatform/import_ftb/ListModel.h
-    ui/pages/modplatform/import_ftb/ListModel.cpp
-
     ui/pages/modplatform/flame/FlameModel.cpp
     ui/pages/modplatform/flame/FlameModel.h
     ui/pages/modplatform/flame/FlamePage.cpp
@@ -1012,11 +709,6 @@ SET(LAUNCHER_SOURCES
     ui/pages/modplatform/modrinth/ModrinthModel.cpp
     ui/pages/modplatform/modrinth/ModrinthModel.h
 
-    ui/pages/modplatform/technic/TechnicModel.cpp
-    ui/pages/modplatform/technic/TechnicModel.h
-    ui/pages/modplatform/technic/TechnicPage.cpp
-    ui/pages/modplatform/technic/TechnicPage.h
-
     ui/pages/modplatform/ImportPage.cpp
     ui/pages/modplatform/ImportPage.h
 
@@ -1027,12 +719,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/modplatform/modrinth/ModrinthResourcePages.h
 
     # GUI - dialogs
-    ui/dialogs/AboutDialog.cpp
-    ui/dialogs/AboutDialog.h
     ui/dialogs/ProfileSelectDialog.cpp
     ui/dialogs/ProfileSelectDialog.h
-    ui/dialogs/ProfileSetupDialog.cpp
-    ui/dialogs/ProfileSetupDialog.h
     ui/dialogs/CopyInstanceDialog.cpp
     ui/dialogs/CopyInstanceDialog.h
     ui/dialogs/CreateShortcutDialog.cpp
@@ -1045,20 +733,14 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/ExportPackDialog.h
     ui/dialogs/ExportToModListDialog.cpp
     ui/dialogs/ExportToModListDialog.h
-    ui/dialogs/IconPickerDialog.cpp
-    ui/dialogs/IconPickerDialog.h
     ui/dialogs/ImportResourceDialog.cpp
     ui/dialogs/ImportResourceDialog.h
-    ui/dialogs/MSALoginDialog.cpp
-    ui/dialogs/MSALoginDialog.h
     ui/dialogs/NetworkJobFailedDialog.cpp
     ui/dialogs/NetworkJobFailedDialog.h
     ui/dialogs/NewComponentDialog.cpp
     ui/dialogs/NewComponentDialog.h
     ui/dialogs/NewInstanceDialog.cpp
     ui/dialogs/NewInstanceDialog.h
-    ui/dialogs/NewsDialog.cpp
-    ui/dialogs/NewsDialog.h
     ui/pagedialog/PageDialog.cpp
     ui/pagedialog/PageDialog.h
     ui/dialogs/ProgressDialog.cpp
@@ -1084,31 +766,13 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/UntrustedModsDialog.cpp
     ui/dialogs/UntrustedModsDialog.h
 
-    ui/dialogs/skins/SkinManageDialog.cpp
-    ui/dialogs/skins/SkinManageDialog.h
-
-    ui/dialogs/skins/draw/SkinOpenGLWindow.h
-    ui/dialogs/skins/draw/SkinOpenGLWindow.cpp
-    ui/dialogs/skins/draw/Scene.h
-    ui/dialogs/skins/draw/Scene.cpp
-    ui/dialogs/skins/draw/BoxGeometry.h
-    ui/dialogs/skins/draw/BoxGeometry.cpp
-
     # GUI - widgets
     ui/widgets/CheckComboBox.cpp
     ui/widgets/CheckComboBox.h
     ui/widgets/Common.cpp
     ui/widgets/Common.h
-    ui/widgets/CustomCommands.cpp
-    ui/widgets/CustomCommands.h
-    ui/widgets/EnvironmentVariables.cpp
-    ui/widgets/EnvironmentVariables.h
-    ui/widgets/IconLabel.cpp
-    ui/widgets/IconLabel.h
     ui/widgets/JavaWizardWidget.cpp
     ui/widgets/JavaWizardWidget.h
-    ui/widgets/LanguageSelectionWidget.cpp
-    ui/widgets/LanguageSelectionWidget.h
     ui/widgets/LogView.cpp
     ui/widgets/LogView.h
     ui/widgets/InfoFrame.cpp
@@ -1134,8 +798,6 @@ SET(LAUNCHER_SOURCES
     ui/widgets/ProgressWidget.cpp
     ui/widgets/WideBar.h
     ui/widgets/WideBar.cpp
-    ui/widgets/AppearanceWidget.h
-    ui/widgets/AppearanceWidget.cpp
     ui/widgets/MinecraftSettingsWidget.h
     ui/widgets/MinecraftSettingsWidget.cpp
     ui/widgets/JavaSettingsWidget.h
@@ -1144,17 +806,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/EditableLabel.cpp
 
     # GUI - instance group view
-    ui/instanceview/InstanceProxyModel.cpp
-    ui/instanceview/InstanceProxyModel.h
-    ui/instanceview/AccessibleInstanceView.cpp
-    ui/instanceview/AccessibleInstanceView.h
-    ui/instanceview/AccessibleInstanceView_p.h
-    ui/instanceview/InstanceView.cpp
-    ui/instanceview/InstanceView.h
-    ui/instanceview/InstanceDelegate.cpp
-    ui/instanceview/InstanceDelegate.h
-    ui/instanceview/VisualGroup.cpp
-    ui/instanceview/VisualGroup.h
+    ui/InstanceProxyModel.cpp
+    ui/InstanceProxyModel.h
 )
 
 if (APPLE)
@@ -1162,15 +815,6 @@ if (APPLE)
         ${LAUNCHER_SOURCES}
         ui/themes/ThemeManager.mm
     )
-endif()
-
-if (NOT Apple)
-    set(LAUNCHER_SOURCES
-    ${LAUNCHER_SOURCES}
-
-    ui/dialogs/UpdateAvailableDialog.h
-    ui/dialogs/UpdateAvailableDialog.cpp
-)
 endif()
 
 if (APPLE)
@@ -1190,19 +834,9 @@ if(WIN32)
     )
 endif()
 
+include(resources/icons/IconAtlas.cmake)
 qt_add_resources(LAUNCHER_RESOURCES
-    resources/backgrounds/backgrounds.qrc
-    resources/multimc/multimc.qrc
-    resources/pe_dark/pe_dark.qrc
-    resources/pe_light/pe_light.qrc
-    resources/pe_colored/pe_colored.qrc
-    resources/pe_blue/pe_blue.qrc
-    resources/breeze_dark/breeze_dark.qrc
-    resources/breeze_light/breeze_light.qrc
-    resources/flat/flat.qrc
-    resources/flat_white/flat_white.qrc
-    resources/documents/documents.qrc
-    resources/shaders/shaders.qrc
+    ${ICON_ATLAS_QRC}
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
 )
 
@@ -1270,13 +904,6 @@ if(MINGW)
     endif()
 endif()
 
-if(TARGET PkgConfig::libqrencode)
-    target_link_libraries(Launcher_logic PkgConfig::libqrencode)
-else()
-    target_include_directories(Launcher_logic PRIVATE ${LIBQRENCODE_INCLUDE_DIR})
-    target_link_libraries(Launcher_logic ${LIBQRENCODE_LIBRARY})
-endif()
-
 if(TARGET PkgConfig::tomlplusplus)
     target_link_libraries(Launcher_logic PkgConfig::tomlplusplus)
 else()
@@ -1288,21 +915,14 @@ else()
     target_link_libraries(Launcher_logic LibArchive::LibArchive)
 endif()
 
-if (Launcher_ENABLE_GAMEMODE)
-    target_link_libraries(Launcher_logic PkgConfig::gamemode)
-    # Must be public
-    target_compile_definitions(Launcher_logic PUBLIC ENABLE_GAMEMODE)
-endif()
-
 target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Xml
     Qt${QT_VERSION_MAJOR}::Network
     Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Gui
+    Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::Widgets
-    Qt${QT_VERSION_MAJOR}::NetworkAuth
-    Qt${QT_VERSION_MAJOR}::OpenGL
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
 )
@@ -1319,23 +939,12 @@ if(APPLE)
     set(CMAKE_MACOSX_RPATH 1)
     set(CMAKE_INSTALL_RPATH "@loader_path/../Frameworks/")
 
-    if(Launcher_ENABLE_UPDATER)
-        file(DOWNLOAD ${MACOSX_SPARKLE_DOWNLOAD_URL} ${CMAKE_BINARY_DIR}/Sparkle.tar.xz EXPECTED_HASH SHA256=${MACOSX_SPARKLE_SHA256})
-        file(ARCHIVE_EXTRACT INPUT ${CMAKE_BINARY_DIR}/Sparkle.tar.xz DESTINATION ${CMAKE_BINARY_DIR}/frameworks/Sparkle)
-
-        find_library(SPARKLE_FRAMEWORK Sparkle "${CMAKE_BINARY_DIR}/frameworks/Sparkle")
-        add_compile_definitions(SPARKLE_ENABLED)
-    endif()
-
     target_link_libraries(Launcher_logic
         "-framework AppKit"
         "-framework Carbon"
         "-framework Foundation"
         "-framework ApplicationServices"
     )
-    if(Launcher_ENABLE_UPDATER)
-        target_link_libraries(Launcher_logic ${SPARKLE_FRAMEWORK})
-    endif()
 endif()
 
 add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main.cpp ${LAUNCHER_RCS})
@@ -1373,61 +982,6 @@ install(TARGETS ${Launcher_Name}
 # Deploy PDBs
 if(CMAKE_CXX_LINKER_SUPPORTS_PDB)
     install(FILES $<TARGET_PDB_FILE:${Launcher_Name}> DESTINATION ${BINARY_DEST_DIR} OPTIONAL)
-endif()
-
-if(Launcher_BUILD_UPDATER)
-    # Updater
-    add_library(prism_updater_logic STATIC ${PRISMUPDATER_SOURCES} ${TASKS_SOURCES})
-    target_include_directories(prism_updater_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-
-    if(${Launcher_USE_PCH})
-        target_precompile_headers(prism_updater_logic PRIVATE ${PRECOMPILED_HEADERS})
-    endif()
-
-    target_link_libraries(prism_updater_logic
-        ${ZLIB_LIBRARIES}
-        BuildConfig
-        Qt${QT_VERSION_MAJOR}::Widgets
-        Qt${QT_VERSION_MAJOR}::Core
-        Qt${QT_VERSION_MAJOR}::Network
-        ${Launcher_QT_LIBS}
-        cmark::cmark
-        # Required for WinRT
-        $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
-        $<$<BOOL:${USE_VCPKG_WINRT}>:Microsoft::CppWinRT>
-    )
-    if(TARGET PkgConfig::libarchive)
-        target_link_libraries(prism_updater_logic PkgConfig::libarchive)
-    else()
-        target_link_libraries(prism_updater_logic LibArchive::LibArchive)
-    endif()
-
-    add_executable("${Launcher_Name}_updater" WIN32 updater/prismupdater/updater_main.cpp)
-    target_sources("${Launcher_Name}_updater" PRIVATE updater/prismupdater/updater.exe.manifest)
-    target_link_libraries("${Launcher_Name}_updater" prism_updater_logic)
-
-    if(${Launcher_USE_PCH})
-        target_precompile_headers("${Launcher_Name}_updater" REUSE_FROM prism_updater_logic)
-    endif()
-
-    if(DEFINED Launcher_APP_BINARY_NAME)
-        set_target_properties("${Launcher_Name}_updater" PROPERTIES OUTPUT_NAME "${Launcher_APP_BINARY_NAME}_updater")
-    endif()
-    if(DEFINED Launcher_BINARY_RPATH)
-        SET_TARGET_PROPERTIES("${Launcher_Name}_updater" PROPERTIES INSTALL_RPATH "${Launcher_BINARY_RPATH}")
-    endif()
-
-    install(TARGETS "${Launcher_Name}_updater"
-        BUNDLE DESTINATION "." COMPONENT Runtime
-        LIBRARY DESTINATION ${LIBRARY_DEST_DIR} COMPONENT Runtime
-        RUNTIME DESTINATION ${BINARY_DEST_DIR} COMPONENT Runtime
-        FRAMEWORK DESTINATION ${FRAMEWORK_DEST_DIR} COMPONENT Runtime
-    )
-
-    # Deploy PDBs
-    if(CMAKE_CXX_LINKER_SUPPORTS_PDB)
-        install(FILES $<TARGET_PDB_FILE:${Launcher_Name}_updater> DESTINATION ${BINARY_DEST_DIR} OPTIONAL)
-    endif()
 endif()
 
 if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
@@ -1488,13 +1042,6 @@ if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
     endif()
 endif()
 
-if (UNIX AND APPLE AND Launcher_ENABLE_UPDATER)
-    # Add Sparkle updater
-    # It has to be copied here instead of just allowing fixup_bundle to install it, otherwise essential parts of
-    # the framework aren't installed
-    install(DIRECTORY ${MACOSX_SPARKLE_DIR}/Sparkle.framework DESTINATION ${FRAMEWORK_DEST_DIR} USE_SOURCE_PERMISSIONS)
-endif()
-
 # Set basic compiler warning/error flags for all targets
 get_directory_property(Launcher_TARGETS BUILDSYSTEM_TARGETS)
 foreach(target ${Launcher_TARGETS})
@@ -1527,7 +1074,6 @@ set_target_properties(${Launcher_TARGETS} PROPERTIES COMPILE_WARNING_AS_ERROR ${
 if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR (MSVC AND (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_LINKER_TYPE STREQUAL "LLD"))))
     set_target_properties(${Launcher_TARGETS} PROPERTIES LINK_WARNING_AS_ERROR ${Launcher_WARNING_AS_ERROR})
 endif()
-
 
 #### The bundle mess! ####
 # Bundle utilities are used to complete packages for different platforms - they add all the libraries that would otherwise be missing on the target system.
@@ -1598,7 +1144,7 @@ if(CLANG_FORMAT)
     message(STATUS "Creating clang-format target")
     add_custom_target(
         clang-format
-        COMMAND ${CLANG_FORMAT} -i --style=file:${CMAKE_SOURCE_DIR}/.clang-format ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${PRISMUPDATER_SOURCES} ${LINKEXE_SOURCES} ${PRECOMPILED_HEADERS}
+        COMMAND ${CLANG_FORMAT} -i --style=file:${CMAKE_SOURCE_DIR}/.clang-format ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LINKEXE_SOURCES} ${PRECOMPILED_HEADERS}
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
     )
 else()

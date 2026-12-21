@@ -50,7 +50,6 @@ struct Shortcut {
     QString targetString;
     QWidget* parent = nullptr;
     QStringList extraArgs = {};
-    QString iconKey = "";
     ShortcutTarget target;
 };
 

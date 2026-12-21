@@ -1,7 +1,7 @@
-# Prism Launcher Program Info
+# SkinnyMC program info
 
-This is Prism Launcher's program info which contains information about:
+Branding and packaging data for SkinnyMC:
 
 - Application name and logo (and branding in general)
 - Various URLs and API endpoints
-- Desktop file
+- Desktop file, metainfo and man page

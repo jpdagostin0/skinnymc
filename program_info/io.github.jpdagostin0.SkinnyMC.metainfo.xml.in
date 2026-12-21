@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop">
+  <id>@Launcher_AppID@</id>
+  <name>SkinnyMC</name>
+  <summary>Small Minecraft launcher for managing multiple instances</summary>
+  <developer id="io.github.jpdagostin0">
+    <name>SkinnyMC Contributors</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description>
+    <p>SkinnyMC is a slimmed-down fork of Prism Launcher with offline accounts and a minimal interface. It is not affiliated with or endorsed by the Prism Launcher project.</p>
+    <ul>
+      <li>Install Fabric, Forge, NeoForge and Quilt</li>
+      <li>Install and update mods and modpacks from Modrinth and CurseForge</li>
+      <li>Manage worlds, resource packs and shader packs</li>
+      <li>Launch instances from a terminal interface</li>
+    </ul>
+  </description>
+  <releases>
+    <release version="@Launcher_VERSION_NAME@" date="@Launcher_BUILD_TIMESTAMP@"></release>
+  </releases>
+  <url type="homepage">https://github.com/jpdagostin0/skinnymc</url>
+  <url type="bugtracker">https://github.com/jpdagostin0/skinnymc/issues</url>
+  <url type="vcs-browser">https://github.com/jpdagostin0/skinnymc</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-fantasy">moderate</content_attribute>
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+  <launchable type="desktop-id">@Launcher_AppID@.desktop</launchable>
+</component>

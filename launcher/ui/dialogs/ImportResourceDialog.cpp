@@ -11,8 +11,7 @@
 
 #include "minecraft/PackProfile.h"
 #include "modplatform/ResourceType.h"
-#include "ui/instanceview/InstanceDelegate.h"
-#include "ui/instanceview/InstanceProxyModel.h"
+#include "ui/InstanceProxyModel.h"
 
 ImportResourceDialog::ImportResourceDialog(QString filePath, ModPlatform::ResourceType type, QWidget* parent)
     : QDialog(parent)
@@ -26,19 +25,8 @@ ImportResourceDialog::ImportResourceDialog(QString filePath, ModPlatform::Resour
 
     auto* contentsWidget = m_ui->instanceView;
     contentsWidget->setViewMode(QListView::ListMode);
-    contentsWidget->setFlow(QListView::LeftToRight);
-    contentsWidget->setIconSize(QSize(48, 48));
-    contentsWidget->setMovement(QListView::Static);
-    contentsWidget->setResizeMode(QListView::Adjust);
     contentsWidget->setSelectionMode(QAbstractItemView::SingleSelection);
-    contentsWidget->setSpacing(5);
-    contentsWidget->setWordWrap(true);
-    contentsWidget->setWrapping(true);
-    // NOTE: We can't have uniform sizes because the text may wrap if it's too long. If we set this, it will cut off the wrapped text.
-    contentsWidget->setUniformItemSizes(false);
-    contentsWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    contentsWidget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    contentsWidget->setItemDelegate(new ListViewDelegate());
+    contentsWidget->setUniformItemSizes(true);
 
     m_proxyModel->setSourceModel(APPLICATION->instances());
     m_proxyModel->sort(0);

@@ -47,7 +47,6 @@
 #include "Application.h"
 #include "Json.h"
 #include "LaunchController.h"
-#include "icons/IconList.h"
 #include "launch/LaunchTask.h"
 #include "settings/Setting.h"
 
@@ -75,49 +74,6 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
     : m_rootDir(std::move(rootDir)), m_settings(std::move(settings)), m_globalSettings(globalSettings)
 {
     m_settings->registerSetting("name", "Unnamed Instance");
-    m_settings->registerSetting("iconKey", "default");
-
-    const auto currentIconKey = m_settings->get("iconKey").toString();
-    if (APPLICATION->icons()->getIconIndex(currentIconKey) == -1) {
-        static const QHash<QString, QString> s_legacyIconMapping{
-            { "bee_legacy", "bee" },
-            { "brick_legacy", "brick" },
-            { "chicken_legacy", "chicken" },
-            { "creeper_legacy", "creeper" },
-            { "diamond_legacy", "diamond" },
-            { "dirt_legacy", "dirt" },
-            { "enderman_legacy", "enderman" },
-            { "enderpearl_legacy", "enderpearl" },
-            { "flame_legacy", "flame" },
-            { "fox_legacy", "fox" },
-            { "ftb_logo_legacy", "ftb_logo" },
-            { "ftb_glow", "ftb_logo" },
-            { "gear_legacy", "gear" },
-            { "gold_legacy", "gold" },
-            { "grass_legacy", "grass" },
-            { "herobrine_legacy", "herobrine" },
-            { "iron_legacy", "iron" },
-            { "magitech_legacy", "magitech" },
-            { "meat_legacy", "meat" },
-            { "netherstar_legacy", "netherstar" },
-            { "planks_legacy", "planks" },
-            { "skeleton_legacy", "skeleton" },
-            { "squarecreeper_legacy", "squarecreeper" },
-            { "steve_legacy", "steve" },
-            { "stone_legacy", "stone" },
-            { "tnt_legacy", "tnt" },
-        };
-        m_settings->set("iconKey", s_legacyIconMapping.value(currentIconKey, currentIconKey));
-    }
-
-    m_settings->registerSetting("notes", "");
-
-    m_settings->registerSetting("lastLaunchTime", 0);
-    m_settings->registerSetting("totalTimePlayed", 0);
-    if (m_settings->get("totalTimePlayed").toLongLong() < 0) {
-        m_settings->reset("totalTimePlayed");
-    }
-    m_settings->registerSetting("lastTimePlayed", 0);
 
     m_settings->registerSetting("linkedInstances", "[]");
     m_settings->registerSetting("shortcuts", QString());
@@ -130,24 +86,11 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
         m_uuid = savedUUID;
     }
 
-    // Game time override
-    auto gameTimeOverride = m_settings->registerSetting("OverrideGameTime", false);
-    m_settings->registerOverride(globalSettings->getSetting("ShowGameTime"), gameTimeOverride);
-    m_settings->registerOverride(globalSettings->getSetting("RecordGameTime"), gameTimeOverride);
-    m_settings->registerSetting("CountGameTime", true);
-
     // NOTE: Sometimees InstanceType is already registered, as it was used to identify the type of
     // a locally stored instance
     if (!m_settings->getSetting("InstanceType")) {
         m_settings->registerSetting("InstanceType", "");
     }
-
-    // Custom Commands
-    auto commandSetting = m_settings->registerSetting({ "OverrideCommands", "OverrideLaunchCmd" }, false);
-    m_settings->registerOverride(globalSettings->getSetting("PreLoadCommand"), commandSetting);
-    m_settings->registerOverride(globalSettings->getSetting("PreLaunchCommand"), commandSetting);
-    m_settings->registerOverride(globalSettings->getSetting("WrapperCommand"), commandSetting);
-    m_settings->registerOverride(globalSettings->getSetting("PostExitCommand"), commandSetting);
 
     // Console
     auto consoleSetting = m_settings->registerSetting("OverrideConsole", false);
@@ -167,31 +110,9 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
     m_settings->registerSetting("ManagedPackVersionID", "");
     m_settings->registerSetting("ManagedPackVersionName", "");
     m_settings->registerSetting("ManagedPackURL", "");
-
-    m_settings->registerSetting("Profiler", "");
 }
 
 BaseInstance::~BaseInstance() = default;
-
-QString BaseInstance::getPreLaunchCommand()
-{
-    return settings()->get("PreLaunchCommand").toString();
-}
-
-QString BaseInstance::getPreLoadCommand()
-{
-    return settings()->get("PreLoadCommand").toString();
-}
-
-QString BaseInstance::getWrapperCommand()
-{
-    return settings()->get("WrapperCommand").toString();
-}
-
-QString BaseInstance::getPostExitCommand()
-{
-    return settings()->get("PostExitCommand").toString();
-}
 
 bool BaseInstance::isManagedPack() const
 {
@@ -261,25 +182,10 @@ void BaseInstance::addLinkedInstanceId(const QString& id)
     setLinkedInstances(linkedInstances);
 }
 
-bool BaseInstance::removeLinkedInstanceId(const QString& id)
-{
-    auto linkedInstances = getLinkedInstances();
-    auto numRemoved = linkedInstances.removeAll(id);
-    setLinkedInstances(linkedInstances);
-    return numRemoved > 0;
-}
-
 bool BaseInstance::isLinkedToInstanceId(const QString& id) const
 {
     auto linkedInstances = getLinkedInstances();
     return linkedInstances.contains(id);
-}
-
-void BaseInstance::iconUpdated(const QString& key)
-{
-    if (iconKey() == key) {
-        emit propertiesChanged();
-    }
 }
 
 void BaseInstance::invalidate()
@@ -330,57 +236,6 @@ void BaseInstance::setRunning(bool running)
     emit runningStatusChanged(running);
 }
 
-void BaseInstance::setMinecraftRunning(bool running)
-{
-    if (!settings()->get("RecordGameTime").toBool()) {
-        return;
-    }
-
-    if (running) {
-        m_timeStarted = QDateTime::currentDateTime();
-        setLastLaunch(m_timeStarted.toMSecsSinceEpoch());
-    } else {
-        QDateTime timeEnded = QDateTime::currentDateTime();
-
-        qint64 secondsPlayed = m_timeStarted.secsTo(timeEnded);
-        qint64 current = settings()->get("totalTimePlayed").toLongLong();
-        settings()->set("totalTimePlayed", current + secondsPlayed);
-        settings()->set("lastTimePlayed", secondsPlayed);
-
-        emit propertiesChanged();
-    }
-}
-
-int64_t BaseInstance::totalTimePlayed() const
-{
-    qint64 current = m_settings->get("totalTimePlayed").toLongLong();
-    if (m_isRunning) {
-        QDateTime timeNow = QDateTime::currentDateTime();
-        return current + m_timeStarted.secsTo(timeNow);
-    }
-    return current;
-}
-
-int64_t BaseInstance::lastTimePlayed() const
-{
-    if (m_isRunning) {
-        QDateTime timeNow = QDateTime::currentDateTime();
-        return m_timeStarted.secsTo(timeNow);
-    }
-    return m_settings->get("lastTimePlayed").toLongLong();
-}
-
-bool BaseInstance::countTimePlayed() const
-{
-    return m_settings->get("CountGameTime").toBool();
-}
-
-void BaseInstance::resetTimePlayed()
-{
-    settings()->reset("totalTimePlayed");
-    settings()->reset("lastTimePlayed");
-}
-
 QString BaseInstance::instanceType() const
 {
     return m_settings->get("InstanceType").toString();
@@ -406,41 +261,6 @@ bool BaseInstance::canLaunch() const
 bool BaseInstance::reloadSettings()
 {
     return m_settings->reload();
-}
-
-qint64 BaseInstance::lastLaunch() const
-{
-    return m_settings->get("lastLaunchTime").value<qint64>();
-}
-
-void BaseInstance::setLastLaunch(qint64 val)
-{
-    // FIXME: if no change, do not set. setting involves saving a file.
-    m_settings->set("lastLaunchTime", val);
-    emit propertiesChanged();
-}
-
-void BaseInstance::setNotes(const QString& val)
-{
-    // FIXME: if no change, do not set. setting involves saving a file.
-    m_settings->set("notes", val);
-}
-
-QString BaseInstance::notes() const
-{
-    return m_settings->get("notes").toString();
-}
-
-void BaseInstance::setIconKey(const QString& val)
-{
-    // FIXME: if no change, do not set. setting involves saving a file.
-    m_settings->set("iconKey", val);
-    emit propertiesChanged();
-}
-
-QString BaseInstance::iconKey() const
-{
-    return m_settings->get("iconKey").toString();
 }
 
 void BaseInstance::setName(const QString& val)

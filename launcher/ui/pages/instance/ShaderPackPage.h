@@ -40,6 +40,7 @@
 #include <QPointer>
 #include "ExternalResourcesPage.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
+#include "ui/Icons.h"
 
 class ShaderPackPage : public ExternalResourcesPage {
     Q_OBJECT
@@ -48,7 +49,7 @@ class ShaderPackPage : public ExternalResourcesPage {
     ~ShaderPackPage() override = default;
 
     QString displayName() const override { return tr("Shader Packs"); }
-    QIcon icon() const override { return QIcon::fromTheme("shaderpacks"); }
+    QIcon icon() const override { return Icons::get("shaderpacks"); }
     QString id() const override { return "shaderpacks"; }
     QString helpPage() const override { return "shader-packs"; }
 

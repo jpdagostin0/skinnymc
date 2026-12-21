@@ -511,18 +511,6 @@ void FlameCreationTask::continueCreateInstance(const QString& loaderVersion)
         m_newInstance->getPackProfile()->setComponentVersion(m_loaderUid, loaderVersion);
     }
 
-    if (m_instIcon != "default") {
-        m_newInstance->setIconKey(m_instIcon);
-    } else {
-        if (m_pack.name.contains("Direwolf20")) {
-            m_newInstance->setIconKey("steve");
-        } else if (m_pack.name.contains("FTB") || m_pack.name.contains("Feed The Beast")) {
-            m_newInstance->setIconKey("ftb_logo");
-        } else {
-            m_newInstance->setIconKey("flame");
-        }
-    }
-
     int recommendedRAM = m_pack.minecraft.recommendedRAM;
 
     // only set memory if this is a fresh instance

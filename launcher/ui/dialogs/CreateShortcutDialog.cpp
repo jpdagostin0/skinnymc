@@ -42,26 +42,23 @@
 #include "CreateShortcutDialog.h"
 #include "ui_CreateShortcutDialog.h"
 
-#include "ui/dialogs/IconPickerDialog.h"
 
 #include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
-#include "icons/IconList.h"
 
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/ShortcutUtils.h"
 #include "minecraft/WorldList.h"
 #include "minecraft/auth/AccountList.h"
+#include "ui/Icons.h"
 
 CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget* parent)
     : QDialog(parent), ui(new Ui::CreateShortcutDialog), m_instance(instance)
 {
     ui->setupUi(this);
 
-    InstIconKey = instance->iconKey();
-    ui->iconButton->setIcon(APPLICATION->icons()->getIcon(InstIconKey));
     ui->instNameTextBox->setPlaceholderText(instance->name());
 
     m_QuickJoinSupported = instance && instance->traits().contains("feature:is_quick_play_singleplayer");
@@ -110,7 +107,7 @@ CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget*
             if (account->isInUse())
                 profileLabel = tr("%1 (in use)").arg(profileLabel);
             auto face = account->getFace();
-            QIcon icon = face.isNull() ? QIcon::fromTheme("noaccount") : face;
+            QIcon icon = face.isNull() ? Icons::get("noaccount") : face;
             ui->accountSelectionBox->addItem(profileLabel, account->profileName());
             ui->accountSelectionBox->setItemIcon(i, icon);
             if (defaultAccount == account)
@@ -122,17 +119,6 @@ CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget*
 CreateShortcutDialog::~CreateShortcutDialog()
 {
     delete ui;
-}
-
-void CreateShortcutDialog::on_iconButton_clicked()
-{
-    IconPickerDialog dlg(this);
-    dlg.execWithSelection(InstIconKey);
-
-    if (dlg.result() == QDialog::Accepted) {
-        InstIconKey = dlg.selectedIconKey;
-        ui->iconButton->setIcon(APPLICATION->icons()->getIcon(InstIconKey));
-    }
 }
 
 void CreateShortcutDialog::on_overrideAccountCheckbox_stateChanged(int state)
@@ -211,7 +197,7 @@ void CreateShortcutDialog::createShortcut()
     if (ui->overrideAccountCheckbox->isChecked())
         extraArgs.append({ "--profile", ui->accountSelectionBox->currentData().toString() });
 
-    ShortcutUtils::Shortcut args{ m_instance, name, targetString, this, extraArgs, InstIconKey, target };
+    ShortcutUtils::Shortcut args{ m_instance, name, targetString, this, extraArgs, target };
     if (target == ShortcutTarget::Desktop)
         ShortcutUtils::createInstanceShortcutOnDesktop(args);
     else if (target == ShortcutTarget::Applications)

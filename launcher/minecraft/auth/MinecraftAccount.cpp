@@ -51,7 +51,6 @@
 #include <QPainter>
 
 #include "minecraft/auth/AccountData.h"
-#include "minecraft/auth/AuthFlow.h"
 
 MinecraftAccount::MinecraftAccount(QObject* parent) : QObject(parent)
 {
@@ -65,13 +64,6 @@ MinecraftAccountPtr MinecraftAccount::loadFromJsonV3(const QJsonObject& json)
         return account;
     }
     return nullptr;
-}
-
-MinecraftAccountPtr MinecraftAccount::createBlankMSA()
-{
-    MinecraftAccountPtr account(new MinecraftAccount());
-    account->data.type = AccountType::MSA;
-    return account;
 }
 
 MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
@@ -96,7 +88,8 @@ QJsonObject MinecraftAccount::saveToJson() const
 
 AccountState MinecraftAccount::accountState() const
 {
-    return data.accountState;
+    // Only offline accounts can be used; accounts of other types left over from older data are launched offline too.
+    return data.type == AccountType::Offline ? AccountState::Online : AccountState::Offline;
 }
 
 QPixmap MinecraftAccount::getFace(int width, int height) const
@@ -113,130 +106,12 @@ QPixmap MinecraftAccount::getFace(int width, int height) const
     return skin.scaled(width, height, Qt::KeepAspectRatio);
 }
 
-shared_qobject_ptr<AuthFlow> MinecraftAccount::login(bool useDeviceCode)
-{
-    Q_ASSERT(m_currentTask.get() == nullptr);
-
-    m_currentTask.reset(new AuthFlow(&data, useDeviceCode ? AuthFlow::Action::DeviceCode : AuthFlow::Action::Login));
-    connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
-    connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
-    connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
-    emit activityChanged(true);
-    return m_currentTask;
-}
-
-shared_qobject_ptr<AuthFlow> MinecraftAccount::refresh()
-{
-    if (m_currentTask) {
-        return m_currentTask;
-    }
-
-    m_currentTask.reset(new AuthFlow(&data, AuthFlow::Action::Refresh));
-
-    connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
-    connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
-    connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
-    emit activityChanged(true);
-    return m_currentTask;
-}
-
-shared_qobject_ptr<AuthFlow> MinecraftAccount::currentTask()
-{
-    return m_currentTask;
-}
-
-void MinecraftAccount::authSucceeded()
-{
-    m_currentTask.reset();
-    emit changed();
-    emit activityChanged(false);
-}
-
-void MinecraftAccount::authFailed(QString reason)
-{
-    switch (m_currentTask->taskState()) {
-        case AccountTaskState::STATE_OFFLINE:
-        case AccountTaskState::STATE_DISABLED: {
-            // NOTE: user will need to fix this themselves.
-        }
-        case AccountTaskState::STATE_FAILED_SOFT: {
-            // NOTE: this doesn't do much. There was an error of some sort.
-        } break;
-        case AccountTaskState::STATE_FAILED_HARD: {
-            if (accountType() == AccountType::MSA) {
-                data.msaToken.token = QString();
-                data.msaToken.refresh_token = QString();
-                data.msaToken.validity = Validity::None;
-                data.validity_ = Validity::None;
-            } else {
-                data.yggdrasilToken.token = QString();
-                data.yggdrasilToken.validity = Validity::None;
-                data.validity_ = Validity::None;
-            }
-            emit changed();
-        } break;
-        case AccountTaskState::STATE_FAILED_GONE: {
-            data.validity_ = Validity::None;
-            emit changed();
-        } break;
-        case AccountTaskState::STATE_WORKING: {
-            data.accountState = AccountState::Unchecked;
-        } break;
-        case AccountTaskState::STATE_CREATED:
-        case AccountTaskState::STATE_SUCCEEDED: {
-            // Not reachable here, as they are not failures.
-        }
-    }
-    m_currentTask.reset();
-    emit activityChanged(false);
-}
-
 QString MinecraftAccount::displayName() const
 {
     if (const QList validStates{ AccountState::Unchecked, AccountState::Working, AccountState::Offline, AccountState::Online }; !validStates.contains(accountState())) {
         return QString("⚠ %1").arg(profileName());
     }
     return profileName();
-}
-
-bool MinecraftAccount::isActive() const
-{
-    return !m_currentTask.isNull();
-}
-
-bool MinecraftAccount::shouldRefresh() const
-{
-    /*
-     * Never refresh accounts that are being used by the game, it breaks the game session.
-     * Always refresh accounts that have not been refreshed yet during this session.
-     * Don't refresh broken accounts.
-     * Refresh accounts that would expire in the next 12 hours (fresh token validity is 24 hours).
-     */
-    if (isInUse()) {
-        return false;
-    }
-    switch (data.validity_) {
-        case Validity::Certain: {
-            break;
-        }
-        case Validity::None: {
-            return false;
-        }
-        case Validity::Assumed: {
-            return true;
-        }
-    }
-    auto now = QDateTime::currentDateTimeUtc();
-    auto issuedTimestamp = data.yggdrasilToken.issueInstant;
-    auto expiresTimestamp = data.yggdrasilToken.notAfter;
-
-    if (!expiresTimestamp.isValid()) {
-        expiresTimestamp = issuedTimestamp.addSecs(24 * 3600);
-    }
-    if (now.secsTo(expiresTimestamp) < (12 * 3600)) {
-        return true;
-    }
-    return false;
 }
 
 void MinecraftAccount::fillSession(AuthSessionPtr session)
@@ -249,12 +124,16 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     session->uuid = data.profileId();
     if (session->uuid.isEmpty())
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
-    // 'legacy' or 'mojang', depending on account type
-    session->user_type = typeString();
-    if (!session->access_token.isEmpty()) {
-        session->session = "token:" + data.accessToken() + ":" + data.profileId();
-    } else {
+    if (data.type != AccountType::Offline) {
+        // no online authentication: launch every account in offline mode
+        session->MakeOffline(session->player_name);
+        session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
+    }
+    session->user_type = "offline";
+    if (session->access_token.isEmpty()) {
         session->session = "-";
+    } else {
+        session->session = "token:" + session->access_token + ":" + session->uuid;
     }
 }
 

@@ -48,6 +48,7 @@
 #include "minecraft/mod/ModDetails.h"
 #include "minecraft/mod/tasks/LocalModParseTask.h"
 #include "modplatform/ModIndex.h"
+#include "ui/Icons.h"
 
 namespace {
 int compareVersionLists(const QStringList& leftVersions, const QStringList& rightVersions)
@@ -296,9 +297,9 @@ void Mod::loadIcon()
 QIcon Mod::fallbackIcon() const
 {
     if (const auto loader = details().loader; loader.isValid() && loader.icon().has_value()) {
-        return QIcon::fromTheme(loader.icon().value());
+        return Icons::get(loader.icon().value());
     }
-    return QIcon::fromTheme("loadermods");
+    return Icons::get("loadermods");
 }
 
 bool Mod::valid() const

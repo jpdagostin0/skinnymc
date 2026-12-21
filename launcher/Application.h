@@ -55,23 +55,15 @@ class LaunchController;
 class LocalPeer;
 class InstanceWindow;
 class MainWindow;
-class ViewLogWindow;
 class GenericPageProvider;
 class QFile;
 class HttpMetaCache;
 class SettingsObject;
 class InstanceList;
 class AccountList;
-class IconList;
 class QNetworkAccessManager;
 class JavaInstallList;
-class ExternalUpdater;
-class BaseProfilerFactory;
-class BaseDetachedToolFactory;
-class TranslationsModel;
-class ITheme;
 class ThemeManager;
-class IconTheme;
 class BaseInstance;
 class MinecraftInstance;
 
@@ -103,10 +95,7 @@ class Application : public QApplication {
     enum Capability : std::uint8_t {
         None = 0U,
 
-        SupportsMSA = 1U << 0U,
         SupportsFlame = 1U << 1U,
-        SupportsGameMode = 1U << 2U,
-        SupportsMangoHud = 1U << 3U,
     };
     Q_DECLARE_FLAGS(Capabilities, Capability)
 
@@ -122,23 +111,14 @@ class Application : public QApplication {
 
     ThemeManager* themeManager() { return m_themeManager.get(); }
 
-    ExternalUpdater* updater() { return m_updater.get(); }
-
-    void triggerUpdateCheck();
-
-    TranslationsModel* translations();
-
     JavaInstallList* javalist();
 
     InstanceList* instances() const { return m_instances.get(); }
 
-    IconList* icons() const { return m_icons.get(); }
 
     AccountList* accounts() const { return m_accounts.get(); }
 
     Status status() const { return m_status; }
-
-    const QMap<QString, std::shared_ptr<BaseProfilerFactory>>& profilers() const { return m_profilers; }
 
     void updateProxySettings(const QString& proxyTypeStr, const QString& addr, int port, const QString& user, const QString& password);
 
@@ -150,15 +130,12 @@ class Application : public QApplication {
 
     void updateCapabilities();
 
-    void detectLibraries();
-
     /*!
      * Finds and returns the full path to a jar file.
      * Returns a null-string if it could not be found.
      */
     QString getJarPath(const QString& jarFile);
 
-    QString getMSAClientID();
     QString getFlameAPIKey();
     QString getModrinthAPIToken();
     QString getUserAgent();
@@ -184,25 +161,14 @@ class Application : public QApplication {
 
     InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
-    ViewLogWindow* showLogWindow();
-
-    void updateIsRunning(bool running);
-    bool updatesAreAllowed() const;
 
     void ShowGlobalSettings(class QWidget* parent, QString openPage = QString());
-
-    bool updaterEnabled();
-    static QString updaterBinaryName();
 
     static QUrl normalizeImportUrl(const QString& url);
 
    signals:
-    void updateAllowedChanged(bool status);
     void globalSettingsAboutToOpen();
     void globalSettingsApplied();
-    int currentCatChanged(int index);
-
-    void oauthReplyRecieved(QVariantMap);
 
 #ifdef Q_OS_MACOS
     void clickedOnDock();
@@ -242,7 +208,6 @@ class Application : public QApplication {
    private:
     std::unique_ptr<QNetworkAccessManager> m_network;
 
-    std::unique_ptr<ExternalUpdater> m_updater;
     std::unique_ptr<AccountList> m_accounts;
 
     std::unique_ptr<HttpMetaCache> m_metacache;
@@ -250,13 +215,9 @@ class Application : public QApplication {
 
     std::unique_ptr<SettingsObject> m_settings;
     std::unique_ptr<InstanceList> m_instances;
-    std::unique_ptr<IconList> m_icons;
     std::unique_ptr<JavaInstallList> m_javalist;
-    std::unique_ptr<TranslationsModel> m_translations;
     std::unique_ptr<GenericPageProvider> m_globalSettingsProvider;
     std::unique_ptr<ThemeManager> m_themeManager;
-
-    QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
 
     QString m_rootPath;
     QString m_dataPath;
@@ -271,21 +232,14 @@ class Application : public QApplication {
     // main state variables
     size_t m_openWindows = 0;
     size_t m_runningInstances = 0;
-    bool m_updateRunning = false;
 
     // main window, if any
     MainWindow* m_mainWindow = nullptr;
-
-    // log window, if any
-    ViewLogWindow* m_viewLogWindow = nullptr;
 
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
 
    public:
-    QString m_detectedGLFWPath;
-    QString m_detectedOpenALPath;
-    QString m_detectedSDLPath;
     QString m_instanceIdToLaunch;
     QString m_serverToJoin;
     QString m_worldToJoin;

@@ -212,8 +212,3 @@ QString zerr(int ret)
     return {};
 }
 
-QString GZip::readGzFileByBlocks(QFile* source, std::function<bool(const QByteArray&)> handleBlock)
-{
-    auto ret = inf(source, handleBlock);
-    return zerr(ret);
-}

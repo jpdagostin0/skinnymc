@@ -95,16 +95,6 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="btnPaste">
-       <property name="toolTip">
-        <string>Upload the log to the paste service configured in preferences</string>
-       </property>
-       <property name="text">
-        <string>Upload</string>
-       </property>
-      </widget>
-     </item>
-     <item>
       <widget class="QPushButton" name="btnClear">
        <property name="toolTip">
         <string>Clear the log</string>
@@ -173,7 +163,6 @@
   <tabstop>wrapCheckbox</tabstop>
   <tabstop>colorCheckbox</tabstop>
   <tabstop>btnCopy</tabstop>
-  <tabstop>btnPaste</tabstop>
   <tabstop>btnClear</tabstop>
   <tabstop>text</tabstop>
   <tabstop>findButton</tabstop>

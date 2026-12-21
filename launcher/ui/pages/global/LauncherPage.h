@@ -38,9 +38,9 @@
 #include <QDialog>
 #include <memory>
 
-#include <translations/TranslationsModel.h>
 #include "java/JavaChecker.h"
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 class QTextCharFormat;
 class SettingsObject;
@@ -57,7 +57,7 @@ class LauncherPage : public QWidget, public BasePage {
     ~LauncherPage();
 
     QString displayName() const override { return tr("General"); }
-    QIcon icon() const override { return QIcon::fromTheme("settings"); }
+    QIcon icon() const override { return Icons::get("settings"); }
     QString id() const override { return "launcher-settings"; }
     QString helpPage() const override { return "Launcher-settings"; }
     bool apply() override;
@@ -73,7 +73,6 @@ class LauncherPage : public QWidget, public BasePage {
     void on_addInstDirBtn_clicked();
     void on_removeInstDirBtn_clicked();
     void on_modsDirBrowseBtn_clicked();
-    void on_iconsDirBrowseBtn_clicked();
     void on_downloadsDirBrowseBtn_clicked();
     void on_javaDirBrowseBtn_clicked();
     void on_templateDirBrowseBtn_clicked();

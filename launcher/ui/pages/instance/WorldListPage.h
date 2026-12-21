@@ -40,6 +40,7 @@
 
 #include "minecraft/MinecraftInstance.h"
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 class QMenu;
 class WorldList;
@@ -55,7 +56,7 @@ class WorldListPage : public QMainWindow, public BasePage {
     ~WorldListPage() override;
 
     QString displayName() const override { return tr("Worlds"); }
-    QIcon icon() const override { return QIcon::fromTheme("worlds"); }
+    QIcon icon() const override { return Icons::get("worlds"); }
     QString id() const override { return "worlds"; }
     QString helpPage() const override { return "Worlds"; }
     bool shouldDisplay() const override;

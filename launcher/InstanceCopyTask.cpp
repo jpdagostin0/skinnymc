@@ -10,7 +10,6 @@
 
 InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs)
     : m_origInstance(origInstance)
-    , m_keepPlaytime(prefs.keepPlaytime)
     , m_useLinks(prefs.useSymLinks)
     , m_useHardLinks(prefs.linkRecursively && prefs.useHardLinks)
     , m_copySaves(prefs.linkRecursively && prefs.dontLinkSaves && prefs.copySaves)
@@ -132,11 +131,7 @@ void InstanceCopyTask::copyFinished()
 
     BaseInstance* inst(new NullInstance(m_globalSettings, std::move(instanceSettings), m_stagingPath));
     inst->setName(name());
-    inst->setIconKey(m_instIcon);
     inst->regenerateUuid();
-    if (!m_keepPlaytime) {
-        inst->resetTimePlayed();
-    }
     if (m_useLinks) {
         inst->addLinkedInstanceId(m_origInstance->id());
         auto allowedSymlinksFile = QFileInfo(FS::PathCombine(inst->gameRoot(), "allowed_symlinks.txt"));

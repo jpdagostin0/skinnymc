@@ -30,6 +30,7 @@
 #include "tasks/Task.h"
 #include "ui/MultiDecorationItemDelegate.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/Icons.h"
 
 ResourceFolderModel::ResourceFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QObject* parent)
     : QAbstractListModel(parent), m_dir(dir), m_instance(instance), m_watcher(this), m_isIndexed(isIndexed)
@@ -591,7 +592,7 @@ QVariant ResourceFolderModel::data(const QModelIndex& index, int role) const
                 return result;
             }
             if (column == VersionColumn && at(row).lockUpdate()) {
-                return QIcon::fromTheme("status-locked");
+                return Icons::get("status-locked");
             }
             return {};
         }
@@ -618,11 +619,11 @@ QList<MultiDecorationItemDelegate::Icon> ResourceFolderModel::icons(int row) con
     auto& resource = *m_resources.at(row);
 
     if (APPLICATION->settings()->get("ShowModIncompat").toBool() && resource.hasIssues()) {
-        result.append({ .icon = QIcon::fromTheme("status-bad"), .size = s_statusSize });
+        result.append({ .icon = Icons::get("status-bad"), .size = s_statusSize });
     }
 
     if (resource.isSymLinkUnder(instDirPath()) || resource.isMoreThanOneHardLink()) {
-        result.append({ .icon = QIcon::fromTheme("status-linked"), .size = s_statusSize });
+        result.append({ .icon = Icons::get("status-linked"), .size = s_statusSize });
     }
 
     if (m_showImages && supportsImage()) {

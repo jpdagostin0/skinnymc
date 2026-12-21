@@ -25,6 +25,7 @@
 #include <QMutex>
 #include <QPixmap>
 #include <QPixmapCache>
+#include "ui/Icons.h"
 
 class Version;
 
@@ -45,7 +46,7 @@ class TexturePack : public Resource {
 
     QPixmap icon(QSize size) const override { return m_iconCache.icon(size); }
 
-    QIcon fallbackIcon() const override { return QIcon::fromTheme("resourcepacks"); }
+    QIcon fallbackIcon() const override { return Icons::get("resourcepacks"); }
 
     bool valid() const override;
 

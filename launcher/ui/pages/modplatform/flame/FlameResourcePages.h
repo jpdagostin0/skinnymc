@@ -45,6 +45,7 @@
 #include "ui/pages/modplatform/ResourcePage.h"
 #include "ui/pages/modplatform/ShaderPackPage.h"
 #include "ui/pages/modplatform/TexturePackPage.h"
+#include "ui/Icons.h"
 
 namespace ResourceDownload {
 
@@ -55,7 +56,7 @@ static inline QString displayName()
 }
 static inline QIcon icon()
 {
-    return QIcon::fromTheme("flame");
+    return Icons::get("flame");
 }
 static inline QString id()
 {

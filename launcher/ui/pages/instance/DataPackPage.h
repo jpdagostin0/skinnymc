@@ -22,6 +22,7 @@
 #include "ExternalResourcesPage.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
+#include "ui/Icons.h"
 
 class DataPackPage : public ExternalResourcesPage {
     Q_OBJECT
@@ -29,7 +30,7 @@ class DataPackPage : public ExternalResourcesPage {
     explicit DataPackPage(MinecraftInstance* instance, DataPackFolderModel* model, QWidget* parent = nullptr);
 
     QString displayName() const override { return QObject::tr("Data Packs"); }
-    QIcon icon() const override { return QIcon::fromTheme("datapacks"); }
+    QIcon icon() const override { return Icons::get("datapacks"); }
     QString id() const override { return "datapacks"; }
     QString helpPage() const override { return "Data-packs"; }
     bool shouldDisplay() const override { return true; }

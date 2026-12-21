@@ -34,6 +34,7 @@
  */
 
 #include "ModFilterWidget.h"
+#include "ui/Icons.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QListWidget>
@@ -164,7 +165,7 @@ ModFilterWidget::ModFilterWidget(MinecraftInstance* instance, bool extended, con
         auto* checkBox = new QCheckBox(loader.displayName());
         checkBox->setChecked(m_filter->loaders.contains(loader));
         if (const auto icon = loader.icon(); icon.has_value()) {
-            checkBox->setIcon(QIcon::fromTheme(icon.value()));
+            checkBox->setIcon(Icons::get(icon.value()));
         }
         if (!loader.componentId().has_value() && !checkBox->isChecked()) {
             // NOTE: don't show it by default if we don't support installing it (unless it's starting off checked)

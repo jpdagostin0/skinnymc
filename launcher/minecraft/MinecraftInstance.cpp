@@ -36,6 +36,7 @@
  */
 
 #include "MinecraftInstance.h"
+#include "ui/Icons.h"
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -44,13 +45,11 @@
 #include "settings/SettingsObject.h"
 
 #include "FileSystem.h"
-#include "MMCTime.h"
 #include "java/JavaVersion.h"
 
 #include "launch/LaunchTask.h"
 #include "launch/TaskStepWrapper.h"
 #include "launch/steps/CheckJava.h"
-#include "launch/steps/LaunchCommand.h"
 #include "launch/steps/LookupServerAddress.h"
 #include "launch/steps/QuitAfterGameStop.h"
 #include "launch/steps/TextPrint.h"
@@ -76,7 +75,6 @@
 
 #include "java/JavaUtils.h"
 
-#include "icons/IconList.h"
 
 #include "mod/Mod.h"
 #include "mod/ModFolderModel.h"
@@ -91,7 +89,6 @@
 #include "MinecraftLoadAndCheck.h"
 #include "PackProfile.h"
 
-#include "tools/BaseProfiler.h"
 
 #include <QActionGroup>
 #include <QMainWindow>
@@ -101,54 +98,9 @@
 #include <memory>
 
 #ifdef Q_OS_LINUX
-#include "LibraryUtils.h"
-#endif
-
-#ifdef WITH_QTDBUS
-#include <QtDBus/QtDBus>
 #endif
 
 #define IBUS "@im=ibus"
-
-[[maybe_unused]] static bool switcherooSetupGPU(QProcessEnvironment& env)
-{
-#ifdef WITH_QTDBUS
-    if (!QDBusConnection::systemBus().isConnected())
-        return false;
-
-    QDBusInterface switcheroo("net.hadess.SwitcherooControl", "/net/hadess/SwitcherooControl", "org.freedesktop.DBus.Properties",
-                              QDBusConnection::systemBus());
-
-    if (!switcheroo.isValid())
-        return false;
-
-    QDBusReply<QDBusVariant> reply =
-        switcheroo.call(QStringLiteral("Get"), QStringLiteral("net.hadess.SwitcherooControl"), QStringLiteral("GPUs"));
-    if (!reply.isValid())
-        return false;
-
-    QDBusArgument arg = qvariant_cast<QDBusArgument>(reply.value().variant());
-    QList<QVariantMap> gpus;
-    arg >> gpus;
-
-    for (const auto& gpu : gpus) {
-        QString name = qvariant_cast<QString>(gpu[QStringLiteral("Name")]);
-        bool defaultGpu = qvariant_cast<bool>(gpu[QStringLiteral("Default")]);
-        bool discrete = qvariant_cast<bool>(gpu.value(QStringLiteral("Discrete"), !defaultGpu));
-        if (discrete) {
-            QStringList envList = qvariant_cast<QStringList>(gpu[QStringLiteral("Environment")]);
-            for (int i = 0; i + 1 < envList.size(); i += 2) {
-                env.insert(envList[i], envList[i + 1]);
-            }
-            break;
-        }
-    }
-
-    return true;
-#else
-    return false;
-#endif
-}
 
 // all of this because keeping things compatible with deprecated old settings
 // if either of the settings {a, b} is true, this also resolves to true
@@ -219,33 +171,10 @@ void MinecraftInstance::loadSpecificSettings()
         m_settings->registerOverride(global_settings->getSetting("MaxMemAlloc"), memorySetting);
         m_settings->registerOverride(global_settings->getSetting("LowMemWarning"), memorySetting);
 
-        // Native library workarounds
-        auto nativeLibraryWorkaroundsOverride = m_settings->registerSetting("OverrideNativeWorkarounds", false);
-        m_settings->registerOverride(global_settings->getSetting("UseNativeOpenAL"), nativeLibraryWorkaroundsOverride);
-        m_settings->registerOverride(global_settings->getSetting("CustomOpenALPath"), nativeLibraryWorkaroundsOverride);
-        m_settings->registerOverride(global_settings->getSetting("UseNativeGLFW"), nativeLibraryWorkaroundsOverride);
-        m_settings->registerOverride(global_settings->getSetting("CustomGLFWPath"), nativeLibraryWorkaroundsOverride);
-        m_settings->registerOverride(global_settings->getSetting("UseNativeSDL"), nativeLibraryWorkaroundsOverride);
-        m_settings->registerOverride(global_settings->getSetting("CustomSDLPath"), nativeLibraryWorkaroundsOverride);
-
-        // Performance related options
-        auto performanceOverride = m_settings->registerSetting("OverridePerformance", false);
-        m_settings->registerOverride(global_settings->getSetting("EnableFeralGamemode"), performanceOverride);
-        m_settings->registerOverride(global_settings->getSetting("EnableMangoHud"), performanceOverride);
-        m_settings->registerOverride(global_settings->getSetting("UseDiscreteGpu"), performanceOverride);
-        m_settings->registerOverride(global_settings->getSetting("UseZink"), performanceOverride);
-
         // Miscellaneous
         auto miscellaneousOverride = m_settings->registerSetting("OverrideMiscellaneous", false);
         m_settings->registerOverride(global_settings->getSetting("CloseAfterLaunch"), miscellaneousOverride);
         m_settings->registerOverride(global_settings->getSetting("QuitAfterGameStop"), miscellaneousOverride);
-
-        // Legacy-related options
-        auto legacySettings = m_settings->registerSetting("OverrideLegacySettings", false);
-        m_settings->registerOverride(global_settings->getSetting("OnlineFixes"), legacySettings);
-
-        auto envSetting = m_settings->registerSetting("OverrideEnv", false);
-        m_settings->registerOverride(global_settings->getSetting("Env"), envSetting);
 
         if (m_settings->get("InstanceType").toString() != "OneSix") {
             m_settings->set("InstanceType", "OneSix");
@@ -334,38 +263,11 @@ void MinecraftInstance::populateLaunchMenu(QMenu* menu)
             if (auto face = account->getFace(); !face.isNull()) {
                 action->setIcon(face);
             } else {
-                action->setIcon(QIcon::fromTheme("noaccount"));
+                action->setIcon(Icons::get("noaccount"));
             }
             connect(action, &QAction::triggered, this,
                     [this, account] { APPLICATION->launch(this, LaunchMode::Normal, nullptr, account); });
         }
-    }
-
-    QString profilersTitle = tr("Profilers");
-    menu->addSeparator()->setText(profilersTitle);
-
-    auto profilers = new QActionGroup(menu);
-    profilers->setExclusive(true);
-    connect(profilers, &QActionGroup::triggered, this, [this](QAction* action) {
-        settings()->set("Profiler", action->data());
-        emit profilerChanged();
-    });
-
-    QAction* noProfilerAction = menu->addAction(tr("&No Profiler"));
-    noProfilerAction->setData("");
-    noProfilerAction->setCheckable(true);
-    noProfilerAction->setChecked(true);
-    profilers->addAction(noProfilerAction);
-
-    for (auto profiler = APPLICATION->profilers().begin(); profiler != APPLICATION->profilers().end(); profiler++) {
-        QAction* profilerAction = menu->addAction(profiler.value()->name());
-        profilers->addAction(profilerAction);
-        profilerAction->setData(profiler.key());
-        profilerAction->setCheckable(true);
-        profilerAction->setChecked(settings()->get("Profiler").toString() == profiler.key());
-
-        QString error;
-        profilerAction->setEnabled(profiler.value()->check(&error));
     }
 }
 
@@ -471,11 +373,6 @@ QString MinecraftInstance::resourcesDir() const
     return FS::PathCombine(gameRoot(), "resources");
 }
 
-QDir MinecraftInstance::librariesPath() const
-{
-    return QDir::current().absoluteFilePath("libraries");
-}
-
 QDir MinecraftInstance::jarmodsPath() const
 {
     return QDir(jarModsDir());
@@ -550,42 +447,6 @@ QStringList MinecraftInstance::extraArguments()
         list.append("-javaagent:" + jar[0] + (agent.argument.isEmpty() ? "" : "=" + agent.argument));
     }
 
-    {
-        QString openALPath;
-        QString glfwPath;
-        QString sdlPath;
-
-        if (settings()->get("UseNativeOpenAL").toBool()) {
-            openALPath = APPLICATION->m_detectedOpenALPath;
-            auto customPath = settings()->get("CustomOpenALPath").toString();
-            if (!customPath.isEmpty())
-                openALPath = customPath;
-        }
-        if (settings()->get("UseNativeGLFW").toBool()) {
-            glfwPath = APPLICATION->m_detectedGLFWPath;
-            auto customPath = settings()->get("CustomGLFWPath").toString();
-            if (!customPath.isEmpty())
-                glfwPath = customPath;
-        }
-        if (settings()->get("UseNativeSDL").toBool()) {
-            sdlPath = APPLICATION->m_detectedSDLPath;
-            auto customPath = settings()->get("CustomSDLPath").toString();
-            if (!customPath.isEmpty())
-                sdlPath = customPath;
-        }
-
-        QFileInfo openALInfo(openALPath);
-        QFileInfo glfwInfo(glfwPath);
-        QFileInfo sdlInfo(sdlPath);
-
-        if (!openALPath.isEmpty() && openALInfo.exists())
-            list.append("-Dorg.lwjgl.openal.libname=" + openALInfo.absoluteFilePath());
-        if (!glfwPath.isEmpty() && glfwInfo.exists())
-            list.append("-Dorg.lwjgl.glfw.libname=" + glfwInfo.absoluteFilePath());
-        if (!sdlPath.isEmpty() && sdlInfo.exists())
-            list.append("-Dorg.lwjgl.sdl.libname=" + sdlInfo.absoluteFilePath());
-    }
-
     return list;
 }
 
@@ -637,11 +498,6 @@ QStringList MinecraftInstance::javaArguments()
         args << QString("-Xmx%1m").arg(min);
     }
 
-    JavaVersion javaVersion = getJavaVersion();
-    if (javaVersion.isModular() && shouldApplyOnlineFixes())
-        // allow reflective access to java.net - required by the skin fix
-        args << "--add-opens" << "java.base/java.net=ALL-UNNAMED";
-
     return args;
 }
 
@@ -652,11 +508,6 @@ QString MinecraftInstance::getLauncher()
         return "legacy";
 
     return "standard";
-}
-
-bool MinecraftInstance::shouldApplyOnlineFixes()
-{
-    return traits().contains("legacyServices") && settings()->get("OnlineFixes").toBool();
 }
 
 QMap<QString, QString> MinecraftInstance::getVariables()
@@ -689,72 +540,12 @@ QProcessEnvironment MinecraftInstance::createEnvironment()
     for (auto it = variables.begin(); it != variables.end(); ++it) {
         env.insert(it.key(), it.value());
     }
-    // custom env
-
-    auto insertEnv = [&env](QString value) {
-        auto envMap = Json::toMap(value);
-        if (envMap.isEmpty())
-            return;
-
-        for (auto iter = envMap.begin(); iter != envMap.end(); iter++)
-            env.insert(iter.key(), iter.value().toString());
-    };
-
-    insertEnv(settings()->get("Env").toString());
     return env;
 }
 
 QProcessEnvironment MinecraftInstance::createLaunchEnvironment()
 {
-    // prepare the process environment
-    QProcessEnvironment env = createEnvironment();
-
-#ifdef Q_OS_LINUX
-    if (settings()->get("EnableMangoHud").toBool() && APPLICATION->capabilities() & Application::SupportsMangoHud) {
-        QStringList preloadList;
-        if (auto value = env.value("LD_PRELOAD"); !value.isEmpty())
-            preloadList = value.split(QLatin1String(":"));
-
-        auto mangoHudLibString = LibraryUtils::findMangoHud();
-        if (!mangoHudLibString.isEmpty()) {
-            QFileInfo mangoHudLib(mangoHudLibString);
-            QString libPath = mangoHudLib.absolutePath();
-            auto appendLib = [libPath, &preloadList](QString fileName) {
-                if (QFileInfo(FS::PathCombine(libPath, fileName)).exists())
-                    preloadList << FS::PathCombine(libPath, fileName);
-            };
-
-            // dlsym variant is only needed for OpenGL and not included in the vulkan layer
-            appendLib("libMangoHud_dlsym.so");
-            appendLib("libMangoHud_opengl.so");
-            appendLib("libMangoHud_shim.so");
-            preloadList << mangoHudLibString;
-        }
-
-        env.insert("LD_PRELOAD", preloadList.join(QLatin1String(":")));
-        env.insert("MANGOHUD", "1");
-    }
-
-    if (settings()->get("UseDiscreteGpu").toBool()) {
-        if (!switcherooSetupGPU(env)) {
-            // Open Source Drivers
-            env.insert("DRI_PRIME", "1");
-            // Proprietary Nvidia Drivers
-            env.insert("__NV_PRIME_RENDER_OFFLOAD", "1");
-            env.insert("__VK_LAYER_NV_optimus", "NVIDIA_only");
-            env.insert("__GLX_VENDOR_LIBRARY_NAME", "nvidia");
-        }
-    }
-
-    if (settings()->get("UseZink").toBool()) {
-        // taken from https://wiki.archlinux.org/title/OpenGL#OpenGL_over_Vulkan_(Zink)
-        env.insert("__GLX_VENDOR_LIBRARY_NAME", "mesa");
-        env.insert("MESA_LOADER_DRIVER_OVERRIDE", "zink");
-        env.insert("GALLIUM_DRIVER", "zink");
-        env.insert("LIBGL_KOPPER_DRI2", "1");
-    }
-#endif
-    return env;
+    return createEnvironment();
 }
 
 QStringList MinecraftInstance::processMinecraftArgs(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin) const
@@ -889,9 +680,6 @@ QString MinecraftInstance::createLaunchScript(AuthSessionPtr session, MinecraftT
         launchScript += "traits " + trait + "\n";
     }
 
-    if (shouldApplyOnlineFixes())
-        launchScript += "onlineFixes true\n";
-
     launchScript += "launcher " + getLauncher() + "\n";
 
     // qDebug() << "Generated launch script:" << launchScript;
@@ -968,20 +756,7 @@ QStringList MinecraftInstance::verboseDescription(AuthSessionPtr session, Minecr
         out << emptyLine;
     }
 
-    // native libraries
     auto settings = this->settings();
-    bool nativeOpenAL = settings->get("UseNativeOpenAL").toBool();
-    bool nativeGLFW = settings->get("UseNativeGLFW").toBool();
-    bool nativeSDL = settings->get("UseNativeSDL").toBool();
-    if (nativeOpenAL || nativeGLFW || nativeSDL) {
-        if (nativeOpenAL)
-            out << "Using system OpenAL.";
-        if (nativeGLFW)
-            out << "Using system GLFW.";
-        if (nativeSDL)
-            out << "Using system SDL.";
-        out << emptyLine;
-    }
 
     // libraries and class path.
     {
@@ -1017,16 +792,6 @@ QStringList MinecraftInstance::verboseDescription(AuthSessionPtr session, Minecr
         out << "Window size: " + QString::number(width) + " x " + QString::number(height);
     }
     out << emptyLine;
-
-    // environment variables
-    const QString env = settings->get("Env").toString();
-    if (auto envMap = Json::toMap(env); !envMap.isEmpty()) {
-        out << "Custom environment variables:";
-        for (auto [key, value] : envMap.asKeyValueRange()) {
-            out << indent + key + "=" + value.toString();
-        }
-        out << emptyLine;
-    }
 
     return out;
 }
@@ -1088,45 +853,6 @@ QStringList MinecraftInstance::getLogFileSearchPaths()
     return { FS::PathCombine(gameRoot(), "crash-reports"), FS::PathCombine(gameRoot(), "logs"), gameRoot() };
 }
 
-QString MinecraftInstance::getStatusbarDescription()
-{
-    QStringList traits;
-    if (hasVersionBroken()) {
-        traits.append(tr("broken"));
-    }
-
-    QString mcVersion = m_components->getComponentVersion("net.minecraft");
-    if (mcVersion.isEmpty()) {
-        // Load component info if needed
-        if (auto res = m_components->reload(Net::Mode::Offline); !res) {
-            qWarning() << "Failed to reload components:" << res.error();
-        }
-        mcVersion = m_components->getComponentVersion("net.minecraft");
-    }
-
-    QString description;
-    description.append(tr("Minecraft %1").arg(mcVersion));
-    if (m_settings->get("ShowGameTime").toBool()) {
-        if (lastTimePlayed() > 0 && lastLaunch() > 0) {
-            QDateTime lastLaunchTime = QDateTime::fromMSecsSinceEpoch(lastLaunch());
-            description.append(
-                tr(", last played on %1 for %2")
-                    .arg(QLocale().toString(lastLaunchTime, QLocale::ShortFormat))
-                    .arg(Time::prettifyDuration(lastTimePlayed(), APPLICATION->settings()->get("ShowGameTimeWithoutDays").toBool())));
-        }
-
-        if (totalTimePlayed() > 0) {
-            description.append(
-                tr(", total played for %1")
-                    .arg(Time::prettifyDuration(totalTimePlayed(), APPLICATION->settings()->get("ShowGameTimeWithoutDays").toBool())));
-        }
-    }
-    if (hasCrashed()) {
-        description.append(tr(", has crashed."));
-    }
-    return description;
-}
-
 QList<LaunchStep::Ptr> MinecraftInstance::createUpdateTask()
 {
     return {
@@ -1146,8 +872,6 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     updateRuntimeContext();
     auto process = LaunchTask::create(this);
     auto pptr = process.get();
-
-    APPLICATION->icons()->saveIcon(iconKey(), FS::PathCombine(gameRoot(), "icon.png"), "PNG");
 
     // print a header
     {
@@ -1176,13 +900,6 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         auto step = makeShared<LookupServerAddress>(pptr);
         step->setLookupAddress(targetToJoin->address);
         step->setOutputAddressPtr(targetToJoin);
-        process->appendStep(step);
-    }
-
-    // run pre-load command if that's needed, before the metadata is loaded
-    if (!getPreLoadCommand().isEmpty()) {
-        auto step = makeShared<LaunchCommand>(pptr, getPreLoadCommand(), tr("Pre-Load"));
-        step->setWorkingDirectory(gameRoot());
         process->appendStep(step);
     }
 
@@ -1225,13 +942,6 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         process->appendStep(makeShared<EnsureAvailableMemory>(pptr, this));
     }
 
-    // run pre-launch command if that's needed
-    if (!getPreLaunchCommand().isEmpty()) {
-        auto step = makeShared<LaunchCommand>(pptr, getPreLaunchCommand(), tr("Pre-Launch"));
-        step->setWorkingDirectory(gameRoot());
-        process->appendStep(step);
-    }
-
     // print some instance info here...
     {
         process->appendStep(makeShared<PrintInstanceInfo>(pptr, session, targetToJoin));
@@ -1256,12 +966,6 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         process->appendStep(step);
     }
 
-    // run post-exit command if that's needed
-    if (!getPostExitCommand().isEmpty()) {
-        auto step = makeShared<LaunchCommand>(pptr, getPostExitCommand(), tr("Post-Launch"));
-        step->setWorkingDirectory(gameRoot());
-        process->appendStep(step);
-    }
     if (session) {
         process->setCensorFilter(createCensorFilterFromSession(session));
     }

@@ -47,6 +47,7 @@
 #include "minecraft/ModLoaderType.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "ui/dialogs/NewInstanceDialog.h"
+#include "ui/Icons.h"
 
 CustomPage::CustomPage(NewInstanceDialog* dialog, QWidget* parent) : QWidget(parent), m_dialog(dialog), m_ui(new Ui::CustomPage)
 {
@@ -88,7 +89,7 @@ CustomPage::CustomPage(NewInstanceDialog* dialog, QWidget* parent) : QWidget(par
         auto* radioButton = new QRadioButton(loader.displayName(), this);
 
         if (const auto icon = loader.icon(); icon.has_value()) {
-            radioButton->setIcon(QIcon::fromTheme(icon.value()));
+            radioButton->setIcon(Icons::get(icon.value()));
         }
 
         m_ui->modLoaderLayout->addWidget(radioButton);
@@ -220,7 +221,6 @@ void CustomPage::suggestCurrent()
         Q_ASSERT(componentId.has_value());
         m_dialog->setSuggestedPack(suggestedName, new VanillaCreationTask(m_selectedVersion, componentId.value(), m_selectedLoaderVersion));
     }
-    m_dialog->setSuggestedIcon("default");
 }
 
 void CustomPage::setSelectedVersion(BaseVersion::Ptr version)

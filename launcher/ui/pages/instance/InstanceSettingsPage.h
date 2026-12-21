@@ -39,6 +39,7 @@
 #include "BaseInstance.h"
 #include "ui/pages/BasePage.h"
 #include "ui/widgets/MinecraftSettingsWidget.h"
+#include "ui/Icons.h"
 
 class InstanceSettingsPage : public MinecraftSettingsWidget, public BasePage {
     Q_OBJECT
@@ -51,7 +52,7 @@ class InstanceSettingsPage : public MinecraftSettingsWidget, public BasePage {
     }
     ~InstanceSettingsPage() override {}
     QString displayName() const override { return tr("Settings"); }
-    QIcon icon() const override { return QIcon::fromTheme("instance-settings"); }
+    QIcon icon() const override { return Icons::get("instance-settings"); }
     QString id() const override { return "settings"; }
     bool apply() override
     {

@@ -48,6 +48,7 @@
 #include "minecraft/WorldList.h"
 #include "minecraft/auth/AccountList.h"
 #include "settings/Setting.h"
+#include "ui/Icons.h"
 
 MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QWidget* parent)
     : QWidget(parent), m_instance(instance), m_ui(new Ui::MinecraftSettingsWidget)
@@ -62,16 +63,10 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
         m_ui->serverJoinGroupBox->hide();
         m_ui->globalDataPacksGroupBox->hide();
         m_ui->loaderGroup->hide();
-        m_ui->countGameTime->hide();
         m_ui->latestMCVersionGroupBox->hide();
     } else {
         m_javaSettings = new JavaSettingsWidget(m_instance, this);
         m_ui->javaScrollArea->setWidget(m_javaSettings);
-
-        m_ui->showGameTime->setText(tr("Show time &playing this instance"));
-        m_ui->recordGameTime->setText(tr("&Record time playing this instance"));
-        m_ui->showGlobalGameTime->hide();
-        m_ui->showGameTimeWithoutDays->hide();
 
         m_ui->maximizedWarning->setText(
             tr("<span style=\" font-weight:600; color:#f5c211;\">Warning</span><span style=\" color:#f5c211;\">: The maximized option is "
@@ -79,10 +74,6 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
 
         m_ui->consoleSettingsBox->setCheckable(true);
         m_ui->windowSizeGroupBox->setCheckable(true);
-        m_ui->nativeWorkaroundsGroupBox->setCheckable(true);
-        m_ui->perfomanceGroupBox->setCheckable(true);
-        m_ui->gameTimeGroupBox->setCheckable(true);
-        m_ui->legacySettingsGroupBox->setCheckable(true);
 
         m_quickPlaySingleplayer = m_instance->traits().contains("feature:is_quick_play_singleplayer");
         if (m_quickPlaySingleplayer) {
@@ -125,7 +116,7 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
 
             auto* checkBox = new QCheckBox(loader.displayName(), m_ui->loaderGroup);
             if (const auto icon = loader.icon(); icon.has_value()) {
-                checkBox->setIcon(QIcon::fromTheme(icon.value()));
+                checkBox->setIcon(Icons::get(icon.value()));
             }
 
             loaderGrid->addWidget(checkBox, loaderRow, loaderCol);
@@ -150,24 +141,6 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
 
     connect(m_ui->maximizedCheckBox, &QCheckBox::toggled, this,
             [this](const bool value) { m_ui->maximizedWarning->setVisible(value && (m_instance == nullptr || !m_instance->isLegacy())); });
-
-#if !defined(Q_OS_LINUX)
-    m_ui->perfomanceGroupBox->hide();
-#endif
-
-    if (!(APPLICATION->capabilities() & Application::SupportsGameMode)) {
-        m_ui->enableFeralGamemodeCheck->setDisabled(true);
-        m_ui->enableFeralGamemodeCheck->setToolTip(tr("Feral Interactive's GameMode could not be found on your system."));
-    }
-
-    if (!(APPLICATION->capabilities() & Application::SupportsMangoHud)) {
-        m_ui->enableMangoHud->setEnabled(false);
-        m_ui->enableMangoHud->setToolTip(tr("MangoHud could not be found on your system."));
-    }
-
-    connect(m_ui->useNativeOpenALCheck, &QAbstractButton::toggled, m_ui->lineEditOpenALPath, &QWidget::setEnabled);
-    connect(m_ui->useNativeGLFWCheck, &QAbstractButton::toggled, m_ui->lineEditGLFWPath, &QWidget::setEnabled);
-    connect(m_ui->useNativeSDLCheck, &QAbstractButton::toggled, m_ui->lineEditSDLPath, &QWidget::setEnabled);
 
     loadSettings();
 }
@@ -196,14 +169,6 @@ void MinecraftSettingsWidget::loadSettings()
     m_ui->closeAfterLaunchCheck->setChecked(settings->get("CloseAfterLaunch").toBool());
     m_ui->quitAfterGameStopCheck->setChecked(settings->get("QuitAfterGameStop").toBool());
 
-    // Game Time
-    m_ui->gameTimeGroupBox->setChecked(m_instance == nullptr || settings->get("OverrideGameTime").toBool());
-    m_ui->showGameTime->setChecked(settings->get("ShowGameTime").toBool());
-    m_ui->recordGameTime->setChecked(settings->get("RecordGameTime").toBool());
-    m_ui->countGameTime->setChecked(settings->get("CountGameTime").toBool());
-    m_ui->showGlobalGameTime->setChecked(m_instance == nullptr && settings->get("ShowGlobalGameTime").toBool());
-    m_ui->showGameTimeWithoutDays->setChecked(m_instance == nullptr && settings->get("ShowGameTimeWithoutDays").toBool());
-
     // Console
     m_ui->consoleSettingsBox->setChecked(m_instance == nullptr || settings->get("OverrideConsole").toBool());
     m_ui->showConsoleCheck->setChecked(settings->get("ShowConsole").toBool());
@@ -213,50 +178,6 @@ void MinecraftSettingsWidget::loadSettings()
     if (m_javaSettings != nullptr) {
         m_javaSettings->loadSettings();
     }
-
-    // Custom commands
-    m_ui->customCommands->initialize(m_instance != nullptr, m_instance == nullptr || settings->get("OverrideCommands").toBool(),
-                                     settings->get("PreLoadCommand").toString(), settings->get("PreLaunchCommand").toString(),
-                                     settings->get("WrapperCommand").toString(), settings->get("PostExitCommand").toString());
-
-    // Environment variables
-    m_ui->environmentVariables->initialize(m_instance != nullptr, m_instance == nullptr || settings->get("OverrideEnv").toBool(),
-                                           Json::toMap(settings->get("Env").toString()));
-
-    // Legacy Tweaks
-    m_ui->legacySettingsGroupBox->setChecked(m_instance == nullptr || settings->get("OverrideLegacySettings").toBool());
-    m_ui->onlineFixes->setChecked(settings->get("OnlineFixes").toBool());
-
-    // Native Libraries
-    m_ui->nativeWorkaroundsGroupBox->setChecked(m_instance == nullptr || settings->get("OverrideNativeWorkarounds").toBool());
-    m_ui->useNativeGLFWCheck->setChecked(settings->get("UseNativeGLFW").toBool());
-    m_ui->lineEditGLFWPath->setText(settings->get("CustomGLFWPath").toString().trimmed());
-#ifdef Q_OS_LINUX
-    m_ui->lineEditGLFWPath->setPlaceholderText(APPLICATION->m_detectedGLFWPath);
-#else
-    m_ui->lineEditGLFWPath->setPlaceholderText(tr("Path to %1 library file").arg(BuildConfig.GLFW_LIBRARY_NAME));
-#endif
-    m_ui->useNativeOpenALCheck->setChecked(settings->get("UseNativeOpenAL").toBool());
-    m_ui->lineEditOpenALPath->setText(settings->get("CustomOpenALPath").toString().trimmed());
-#ifdef Q_OS_LINUX
-    m_ui->lineEditOpenALPath->setPlaceholderText(APPLICATION->m_detectedOpenALPath);
-#else
-    m_ui->lineEditOpenALPath->setPlaceholderText(tr("Path to %1 library file").arg(BuildConfig.OPENAL_LIBRARY_NAME));
-#endif
-    m_ui->useNativeSDLCheck->setChecked(settings->get("UseNativeSDL").toBool());
-    m_ui->lineEditSDLPath->setText(settings->get("CustomSDLPath").toString().trimmed());
-#ifdef Q_OS_LINUX
-    m_ui->lineEditSDLPath->setPlaceholderText(APPLICATION->m_detectedSDLPath);
-#else
-    m_ui->lineEditSDLPath->setPlaceholderText(tr("Path to %1 library file").arg(BuildConfig.SDL_LIBRARY_NAME));
-#endif
-
-    // Performance
-    m_ui->perfomanceGroupBox->setChecked(m_instance == nullptr || settings->get("OverridePerformance").toBool());
-    m_ui->enableFeralGamemodeCheck->setChecked(settings->get("EnableFeralGamemode").toBool());
-    m_ui->enableMangoHud->setChecked(settings->get("EnableMangoHud").toBool());
-    m_ui->useDiscreteGpuCheck->setChecked(settings->get("UseDiscreteGpu").toBool());
-    m_ui->useZink->setChecked(settings->get("UseZink").toBool());
 
     if (m_instance != nullptr) {
         // HACK: if we change enable state of child widgets while it's unchecked this creates inconsistency
@@ -303,9 +224,6 @@ void MinecraftSettingsWidget::loadSettings()
         m_ui->releaseRadioButton->setChecked(autoUpdateType);
         m_ui->anyRadioButton->setChecked(!autoUpdateType);
     }
-
-    m_ui->legacySettingsGroupBox->setChecked(settings->get("OverrideLegacySettings").toBool());
-    m_ui->onlineFixes->setChecked(settings->get("OnlineFixes").toBool());
 
     m_ui->globalDataPacksGroupBox->blockSignals(true);
     m_ui->dataPacksPathEdit->blockSignals(true);
@@ -374,106 +292,6 @@ void MinecraftSettingsWidget::saveSettings()
         }
     }
 
-    // Custom Commands
-    bool custcmd = m_instance == nullptr || m_ui->customCommands->checked();
-
-    if (m_instance != nullptr) {
-        settings->set("OverrideCommands", custcmd);
-    }
-
-    if (custcmd) {
-        settings->set("PreLoadCommand", m_ui->customCommands->preLoadCommand());
-        settings->set("PreLaunchCommand", m_ui->customCommands->prelaunchCommand());
-        settings->set("WrapperCommand", m_ui->customCommands->wrapperCommand());
-        settings->set("PostExitCommand", m_ui->customCommands->postexitCommand());
-    } else {
-        settings->reset("PreLoadCommand");
-        settings->reset("PreLaunchCommand");
-        settings->reset("WrapperCommand");
-        settings->reset("PostExitCommand");
-    }
-
-    // Environment Variables
-    auto env = m_instance == nullptr || m_ui->environmentVariables->override();
-
-    if (m_instance != nullptr) {
-        settings->set("OverrideEnv", env);
-    }
-
-    if (env) {
-        settings->set("Env", Json::fromMap(m_ui->environmentVariables->value()));
-    } else {
-        settings->reset("Env");
-    }
-
-    // Workarounds
-    bool workarounds = m_instance == nullptr || m_ui->nativeWorkaroundsGroupBox->isChecked();
-
-    if (m_instance != nullptr) {
-        settings->set("OverrideNativeWorkarounds", workarounds);
-    }
-
-    if (workarounds) {
-        settings->set("UseNativeGLFW", m_ui->useNativeGLFWCheck->isChecked());
-        settings->set("CustomGLFWPath", m_ui->lineEditGLFWPath->text());
-        settings->set("UseNativeOpenAL", m_ui->useNativeOpenALCheck->isChecked());
-        settings->set("CustomOpenALPath", m_ui->lineEditOpenALPath->text());
-        settings->set("UseNativeSDL", m_ui->useNativeSDLCheck->isChecked());
-        settings->set("CustomSDLPath", m_ui->lineEditSDLPath->text());
-    } else {
-        settings->reset("UseNativeGLFW");
-        settings->reset("CustomGLFWPath");
-        settings->reset("UseNativeOpenAL");
-        settings->reset("CustomOpenALPath");
-        settings->reset("UseNativeSDL");
-        settings->reset("CustomSDLPath");
-    }
-
-    // Performance
-    bool performance = m_instance == nullptr || m_ui->perfomanceGroupBox->isChecked();
-
-    if (m_instance != nullptr) {
-        settings->set("OverridePerformance", performance);
-    }
-
-    if (performance) {
-        settings->set("EnableFeralGamemode", m_ui->enableFeralGamemodeCheck->isChecked());
-        settings->set("EnableMangoHud", m_ui->enableMangoHud->isChecked());
-        settings->set("UseDiscreteGpu", m_ui->useDiscreteGpuCheck->isChecked());
-        settings->set("UseZink", m_ui->useZink->isChecked());
-    } else {
-        settings->reset("EnableFeralGamemode");
-        settings->reset("EnableMangoHud");
-        settings->reset("UseDiscreteGpu");
-        settings->reset("UseZink");
-    }
-
-    // Game time
-    bool gameTime = m_instance == nullptr || m_ui->gameTimeGroupBox->isChecked();
-
-    if (m_instance != nullptr) {
-        settings->set("OverrideGameTime", gameTime);
-
-        if (gameTime) {
-            settings->set("CountGameTime", m_ui->countGameTime->isChecked());
-        } else {
-            settings->reset("CountGameTime");
-        }
-    }
-
-    if (gameTime) {
-        settings->set("ShowGameTime", m_ui->showGameTime->isChecked());
-        settings->set("RecordGameTime", m_ui->recordGameTime->isChecked());
-    } else {
-        settings->reset("ShowGameTime");
-        settings->reset("RecordGameTime");
-    }
-
-    if (m_instance == nullptr) {
-        settings->set("ShowGlobalGameTime", m_ui->showGlobalGameTime->isChecked());
-        settings->set("ShowGameTimeWithoutDays", m_ui->showGameTimeWithoutDays->isChecked());
-    }
-
     if (m_instance != nullptr) {
         // Join server on launch
         bool joinServerOnLaunch = m_ui->serverJoinGroupBox->isChecked();
@@ -511,18 +329,6 @@ void MinecraftSettingsWidget::saveSettings()
         settings->set("UseLatestMinecraftVersionType", m_ui->releaseRadioButton->isChecked() ? "release" : "any");
     }
 
-    bool overrideLegacySettings = m_instance == nullptr || m_ui->legacySettingsGroupBox->isChecked();
-
-    if (m_instance != nullptr) {
-        settings->set("OverrideLegacySettings", overrideLegacySettings);
-    }
-
-    if (overrideLegacySettings) {
-        settings->set("OnlineFixes", m_ui->onlineFixes->isChecked());
-    } else {
-        settings->reset("OnlineFixes");
-    }
-
     if (m_javaSettings != nullptr) {
         m_javaSettings->saveSettings();
     }
@@ -553,7 +359,7 @@ void MinecraftSettingsWidget::updateAccountsMenu(SettingsObject& settings) const
         QIcon face = account->getFace();
 
         if (face.isNull()) {
-            face = QIcon::fromTheme("noaccount");
+            face = Icons::get("noaccount");
         }
 
         m_ui->instanceAccountSelector->addItem(face, account->profileName(), i);
@@ -561,11 +367,6 @@ void MinecraftSettingsWidget::updateAccountsMenu(SettingsObject& settings) const
             m_ui->instanceAccountSelector->setCurrentIndex(i);
         }
     }
-}
-
-bool MinecraftSettingsWidget::isQuickPlaySupported()
-{
-    return m_instance->traits().contains("feature:is_quick_play_singleplayer");
 }
 
 void MinecraftSettingsWidget::saveSelectedLoaders()

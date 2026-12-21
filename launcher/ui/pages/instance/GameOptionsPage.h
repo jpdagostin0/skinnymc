@@ -39,6 +39,7 @@
 #include <QWidget>
 
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class GameOptionsPage;
@@ -58,7 +59,7 @@ class GameOptionsPage : public QWidget, public BasePage {
     void closedImpl() override;
 
     virtual QString displayName() const override { return tr("Game Options"); }
-    virtual QIcon icon() const override { return QIcon::fromTheme("settings"); }
+    virtual QIcon icon() const override { return Icons::get("settings"); }
     virtual QString id() const override { return "gameoptions"; }
     virtual QString helpPage() const override { return "Game-Options-management"; }
     void retranslate() override;

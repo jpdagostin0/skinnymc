@@ -1,11 +1,9 @@
 #include "SetupWizard.h"
 
 #include "JavaWizardPage.h"
-#include "LanguageWizardPage.h"
 
 #include <Application.h>
 #include <FileSystem.h>
-#include "translations/TranslationsModel.h"
 
 #include <BuildConfig.h>
 #include <QAbstractButton>

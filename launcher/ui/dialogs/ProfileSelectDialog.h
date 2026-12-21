@@ -68,7 +68,6 @@ class ProfileSelectDialog : public QDialog {
      * Returns true if the user checked the "use as instance default" checkbox.
      * If the checkbox wasn't shown, this function returns false.
      */
-    bool useAsInstDefaullt() const;
 
    public slots:
     void on_buttonBox_accepted();

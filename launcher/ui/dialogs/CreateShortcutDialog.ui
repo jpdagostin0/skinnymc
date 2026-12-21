@@ -23,20 +23,6 @@
    <item>
     <layout class="QHBoxLayout" name="iconBtnLayout">
      <item>
-      <widget class="QToolButton" name="iconButton">
-       <property name="icon">
-        <iconset>
-         <normaloff>:/icons/instances/grass</normaloff>:/icons/instances/grass</iconset>
-       </property>
-       <property name="iconSize">
-        <size>
-         <width>80</width>
-         <height>80</height>
-        </size>
-       </property>
-      </widget>
-     </item>
-     <item>
       <layout class="QGridLayout" name="iconBtnGridLayout">
        <item row="0" column="0">
         <widget class="QLabel" name="saveToLabel">
@@ -220,9 +206,6 @@
    </item>
   </layout>
  </widget>
- <tabstops>
-  <tabstop>iconButton</tabstop>
- </tabstops>
  <resources/>
  <connections>
   <connection>

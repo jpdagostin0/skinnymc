@@ -6,7 +6,7 @@
 
 bool InstanceCopyPrefs::allTrue() const
 {
-    return copySaves && keepPlaytime && copyGameOptions && copyResourcePacks && copyShaderPacks && copyServers && copyMods &&
+    return copySaves && copyGameOptions && copyResourcePacks && copyShaderPacks && copyServers && copyMods &&
            copyScreenshots;
 }
 

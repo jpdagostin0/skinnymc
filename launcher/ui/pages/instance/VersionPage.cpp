@@ -39,6 +39,7 @@
  */
 
 #include "Application.h"
+#include "ui/Icons.h"
 
 #include <QAbstractItemModel>
 #include <QEvent>
@@ -66,7 +67,6 @@
 #include "ui/GuiUtil.h"
 
 #include "DesktopServices.h"
-#include "icons/IconList.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/auth/AccountList.h"
 
@@ -90,13 +90,13 @@ class IconProxy : public QIdentityProxyModel {
             if (!var.isNull()) {
                 auto string = var.toString();
                 if (string == "warning") {
-                    return QIcon::fromTheme("status-yellow");
+                    return Icons::get("status-yellow");
                 }
                 if (string == "error") {
-                    return QIcon::fromTheme("status-bad");
+                    return Icons::get("status-bad");
                 }
             }
-            return QIcon::fromTheme("status-good");
+            return Icons::get("status-good");
         }
         return var;
     }
@@ -110,7 +110,7 @@ class IconProxy : public QIdentityProxyModel {
 
 QIcon VersionPage::icon() const
 {
-    return APPLICATION->icons()->getIcon(m_inst->iconKey());
+    return Icons::get("minecraft");
 }
 bool VersionPage::shouldDisplay() const
 {
@@ -402,15 +402,6 @@ void VersionPage::on_actionChange_version_triggered()
 
 void VersionPage::on_actionDownload_All_triggered()
 {
-    if (!APPLICATION->accounts()->anyAccountIsValid()) {
-        CustomMessageBox::selectable(this, tr("Error"),
-                                     tr("Cannot download Minecraft or update instances unless you have at least "
-                                        "one account added.\nPlease add a Microsoft account."),
-                                     QMessageBox::Warning)
-            ->show();
-        return;
-    }
-
     auto updateTasks = m_inst->createUpdateTask();
     if (updateTasks.isEmpty()) {
         return;

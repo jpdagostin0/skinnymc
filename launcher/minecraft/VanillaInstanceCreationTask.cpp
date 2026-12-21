@@ -28,7 +28,6 @@ void VanillaCreationTask::executeTask()
         }
 
         m_instance->setName(name());
-        m_instance->setIconKey(m_instIcon);
 
         components->saveNow();
     }

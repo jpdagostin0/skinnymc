@@ -40,6 +40,7 @@
 #include <QWidget>
 
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class APIPage;
@@ -53,17 +54,13 @@ class APIPage : public QWidget, public BasePage {
     ~APIPage();
 
     QString displayName() const override { return tr("Services"); }
-    QIcon icon() const override { return QIcon::fromTheme("worlds"); }
+    QIcon icon() const override { return Icons::get("worlds"); }
     QString id() const override { return "apis"; }
     QString helpPage() const override { return "APIs"; }
     virtual bool apply() override;
     void retranslate() override;
 
    private:
-    int baseURLPasteType;
-    void resetBaseURLNote();
-    void updateBaseURLNote(int index);
-    void updateBaseURLPlaceholder(int index);
     void loadSettings();
     void applySettings();
 

@@ -48,6 +48,7 @@
 #include <QMessageBox>
 #include <memory>
 #include <utility>
+#include "ui/Icons.h"
 
 namespace {
 auto sortFromIndex(int index) -> QString
@@ -113,7 +114,7 @@ auto ModpackListModel::data(const QModelIndex& index, int role) const -> QVarian
                 return m_logoMap.value(pack->logoName);
             }
 
-            QIcon icon = QIcon::fromTheme("screenshot-placeholder");
+            QIcon icon = Icons::get("screenshot-placeholder");
             const_cast<ModpackListModel*>(this)->requestLogo(pack->logoName, pack->logoUrl);
             return icon;
         }

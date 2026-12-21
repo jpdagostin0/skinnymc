@@ -34,7 +34,6 @@ class CreateShortcutDialog : public QDialog {
 
    private slots:
     // Icon, target and name
-    void on_iconButton_clicked();
 
     // Override account
     void on_overrideAccountCheckbox_stateChanged(int state);
@@ -49,7 +48,6 @@ class CreateShortcutDialog : public QDialog {
    private:
     // Data
     Ui::CreateShortcutDialog* ui;
-    QString InstIconKey;
     MinecraftInstance* m_instance;
     bool m_QuickJoinSupported = false;
 

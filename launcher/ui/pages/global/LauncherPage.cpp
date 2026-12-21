@@ -51,34 +51,15 @@
 #include "DesktopServices.h"
 #include "Json.h"
 #include "settings/SettingsObject.h"
-#include "ui/themes/ITheme.h"
-#include "ui/themes/ThemeManager.h"
-#include "updater/ExternalUpdater.h"
 
 #include <QApplication>
 #include <QProcess>
-
-// FIXME: possibly move elsewhere
-enum InstSortMode {
-    // Sort alphabetically by name.
-    Sort_Name,
-    // Sort by which instance was launched most recently.
-    Sort_LastLaunch,
-    // Sort by which instance has the most playtime.
-    Sort_Playtime,
-};
 
 LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::LauncherPage)
 {
     ui->setupUi(this);
 
-    ui->sortingModeGroup->setId(ui->sortByNameBtn, Sort_Name);
-    ui->sortingModeGroup->setId(ui->sortLastLaunchedBtn, Sort_LastLaunch);
-    ui->sortingModeGroup->setId(ui->sortByPlaytimeBtn, Sort_Playtime);
-
     loadSettings();
-
-    ui->updateSettingsBox->setHidden(!APPLICATION->updater());
 }
 
 LauncherPage::~LauncherPage()
@@ -156,17 +137,6 @@ void LauncherPage::on_removeInstDirBtn_clicked()
     qDeleteAll(ui->additionalInstDirsList->selectedItems());
 }
 
-void LauncherPage::on_iconsDirBrowseBtn_clicked()
-{
-    QString rawDir = QFileDialog::getExistingDirectory(this, tr("Icons Folder"), ui->iconsDirTextBox->text());
-
-    // do not allow current dir - it's dirty. Do not allow dirs that don't exist
-    if (!rawDir.isEmpty() && QDir(rawDir).exists()) {
-        QString cookedDir = FS::NormalizePath(rawDir);
-        ui->iconsDirTextBox->setText(cookedDir);
-    }
-}
-
 void LauncherPage::on_modsDirBrowseBtn_clicked()
 {
     QString rawDir = QFileDialog::getExistingDirectory(this, tr("Mods Folder"), ui->modsDirTextBox->text());
@@ -228,14 +198,6 @@ void LauncherPage::applySettings()
 {
     auto* s = APPLICATION->settings();
 
-    // Updates
-    if (APPLICATION->updater()) {
-        APPLICATION->updater()->setAutomaticallyChecksForUpdates(ui->autoUpdateCheckBox->isChecked());
-        APPLICATION->updater()->setUpdateCheckInterval(ui->updateIntervalSpinBox->value() * 3600);
-    }
-
-    s->set("MenuBarInsteadOfToolBar", ui->preferMenuBarCheckBox->isChecked());
-
     s->set("NumberOfConcurrentTasks", ui->numberOfConcurrentTasksSpinBox->value());
     s->set("NumberOfConcurrentDownloads", ui->numberOfConcurrentDownloadsSpinBox->value());
     s->set("NetworkRetryLimit", ui->networkRetryLimitSpinBox->value());
@@ -256,7 +218,6 @@ void LauncherPage::applySettings()
         s->set("AdditionalInstanceDirs", Json::fromStringList(additionalDirs));
     }
     s->set("CentralModsDir", ui->modsDirTextBox->text());
-    s->set("IconsDir", ui->iconsDirTextBox->text());
     s->set("DownloadsDir", ui->downloadsDirTextBox->text());
     s->set("SkinsDir", ui->skinsDirTextBox->text());
     s->set("JavaDir", ui->javaDirTextBox->text());
@@ -265,20 +226,6 @@ void LauncherPage::applySettings()
     s->set("MoveModsFromDownloadsDir", ui->downloadsDirMoveCheckBox->isChecked());
 
     // Instance
-    auto sortMode = (InstSortMode)ui->sortingModeGroup->checkedId();
-    switch (sortMode) {
-        case Sort_LastLaunch:
-            s->set("InstSortMode", "LastLaunch");
-            break;
-        case Sort_Playtime:
-            s->set("InstSortMode", "Playtime");
-            break;
-        case Sort_Name:
-        default:
-            s->set("InstSortMode", "Name");
-            break;
-    }
-
     if (ui->askToRenameDirBtn->isChecked()) {
         s->set("InstRenamingMode", "AskEverytime");
     } else if (ui->alwaysRenameDirBtn->isChecked()) {
@@ -312,13 +259,6 @@ void LauncherPage::applySettings()
 void LauncherPage::loadSettings()
 {
     auto* s = APPLICATION->settings();
-    // Updates
-    if (APPLICATION->updater()) {
-        ui->autoUpdateCheckBox->setChecked(APPLICATION->updater()->getAutomaticallyChecksForUpdates());
-        ui->updateIntervalSpinBox->setValue(APPLICATION->updater()->getUpdateCheckInterval() / 3600);
-    }
-
-    ui->preferMenuBarCheckBox->setChecked(s->get("MenuBarInsteadOfToolBar").toBool());
 
     ui->numberOfConcurrentTasksSpinBox->setValue(s->get("NumberOfConcurrentTasks").toInt());
     ui->numberOfConcurrentDownloadsSpinBox->setValue(s->get("NumberOfConcurrentDownloads").toInt());
@@ -334,7 +274,6 @@ void LauncherPage::loadSettings()
     ui->additionalInstDirsList->clear();
     ui->additionalInstDirsList->addItems(Json::toStringList(s->get("AdditionalInstanceDirs").toString()));
     ui->modsDirTextBox->setText(s->get("CentralModsDir").toString());
-    ui->iconsDirTextBox->setText(s->get("IconsDir").toString());
     ui->downloadsDirTextBox->setText(s->get("DownloadsDir").toString());
     ui->skinsDirTextBox->setText(s->get("SkinsDir").toString());
     ui->javaDirTextBox->setText(s->get("JavaDir").toString());
@@ -343,15 +282,6 @@ void LauncherPage::loadSettings()
     ui->downloadsDirMoveCheckBox->setChecked(s->get("MoveModsFromDownloadsDir").toBool());
 
     // Instance
-    QString sortMode = s->get("InstSortMode").toString();
-    if (sortMode == "LastLaunch") {
-        ui->sortLastLaunchedBtn->setChecked(true);
-    } else if (sortMode == "Playtime") {
-        ui->sortByPlaytimeBtn->setChecked(true);
-    } else {
-        ui->sortByNameBtn->setChecked(true);
-    }
-
     ui->editInstanceOnDoubleClick->setChecked(s->get("EditInstanceOnDoubleClick").toBool());
 
     QString renamingMode = s->get("InstRenamingMode").toString();

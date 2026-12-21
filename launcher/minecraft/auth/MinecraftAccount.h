@@ -47,7 +47,6 @@
 #include "AuthSession.h"
 #include "QObjectPtr.h"
 #include "Usable.h"
-#include "minecraft/auth/AuthFlow.h"
 
 class Task;
 class MinecraftAccount;
@@ -83,8 +82,6 @@ class MinecraftAccount : public QObject, public Usable {
     //! Default constructor
     explicit MinecraftAccount(QObject* parent = 0);
 
-    static MinecraftAccountPtr createBlankMSA();
-
     static MinecraftAccountPtr createOffline(const QString& username);
 
     static MinecraftAccountPtr loadFromJsonV3(const QJsonObject& json);
@@ -93,13 +90,6 @@ class MinecraftAccount : public QObject, public Usable {
 
     //! Saves a MinecraftAccount to a JSON object and returns it.
     QJsonObject saveToJson() const;
-
-   public: /* manipulation */
-    shared_qobject_ptr<AuthFlow> login(bool useDeviceCode = false);
-
-    shared_qobject_ptr<AuthFlow> refresh();
-
-    shared_qobject_ptr<AuthFlow> currentTask();
 
    public: /* queries */
     QString internalId() const { return data.internalId; }
@@ -112,11 +102,7 @@ class MinecraftAccount : public QObject, public Usable {
 
     QString displayName() const;
 
-    bool isActive() const;
-
     AccountType accountType() const noexcept { return data.type; }
-
-    bool ownsMinecraft() const { return data.type != AccountType::Offline && data.minecraftEntitlement.ownsMinecraft; }
 
     bool hasProfile() const { return data.profileId().size() != 0; }
 
@@ -142,8 +128,6 @@ class MinecraftAccount : public QObject, public Usable {
 
     AccountData* accountData() { return &data; }
 
-    bool shouldRefresh() const;
-
     void fillSession(AuthSessionPtr session);
 
     QString lastError() const { return data.lastError(); }
@@ -154,21 +138,10 @@ class MinecraftAccount : public QObject, public Usable {
      */
     void changed();
 
-    void activityChanged(bool active);
-
-    // TODO: better signalling for the various possible state changes - especially errors
-
    protected: /* variables */
     AccountData data;
-
-    // current task we are executing here
-    shared_qobject_ptr<AuthFlow> m_currentTask;
 
    protected: /* methods */
     void incrementUses() override;
     void decrementUses() override;
-
-   private slots:
-    void authSucceeded();
-    void authFailed(QString reason);
 };

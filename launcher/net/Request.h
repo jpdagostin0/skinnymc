@@ -141,7 +141,6 @@ class Request : public Task {
     void setLogCat(LogCatFunc logCat) { m_logCat = logCat; }
 
     // automatically handle HTTP 429 Too Many Requests errors and retry
-    void enableAutoRetry(bool enable);
 
     QUrl url() const;
     void setUrl(QUrl url) { m_url = std::move(url); }

@@ -44,7 +44,6 @@
 #include "ui/pages/BasePageProvider.h"
 
 class QLayout;
-class IconLabel;
 class QSortFilterProxyModel;
 class PageModel;
 class QLabel;
@@ -97,9 +96,6 @@ class PageContainer : public QWidget, public BasePageContainer {
    private:
     void createUI();
     void retranslate();
-
-   public slots:
-    void help();
 
    signals:
     /** Emitted when the currently selected page is changed */

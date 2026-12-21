@@ -48,16 +48,14 @@
 
 class EditableLabel;
 class LaunchController;
-class NewsChecker;
 class QLabel;
 class QTextEdit;
 class QToolButton;
 class InstanceProxyModel;
 class MinecraftInstance;
 class MinecraftLauncher;
-class BaseProfilerFactory;
-class InstanceView;
-class KonamiCode;
+class QListView;
+class QActionGroup;
 class InstanceTask;
 
 namespace Ui {
@@ -76,50 +74,29 @@ class MainWindow : public QMainWindow {
 
     void checkInstancePathForProblems();
 
-    void updatesAllowedChanged(bool allowed);
-
     void processURLs(QList<QUrl> urls);
    signals:
     void isClosing();
 
    protected:
     QMenu* createPopupMenu() override;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 
    private slots:
-    void onCatToggled(bool);
-
-    void onCatChanged(int);
-
-    void on_actionAbout_triggered();
 
     void on_actionAddInstance_triggered();
 
-    void on_actionREDDIT_triggered();
-
-    void on_actionMATRIX_triggered();
-
-    void on_actionDISCORD_triggered();
-
     void on_actionCopyInstance_triggered();
-
-    void on_actionChangeInstGroup_triggered();
-
-    void on_actionChangeInstIcon_triggered();
 
     void on_actionViewLauncherRootFolder_triggered();
 
     void on_actionViewInstanceFolder_triggered();
     void on_actionViewCentralModsFolder_triggered();
 
-    void on_actionViewIconThemeFolder_triggered();
-    void on_actionViewWidgetThemeFolder_triggered();
-    void on_actionViewCatPackFolder_triggered();
-    void on_actionViewIconsFolder_triggered();
     void on_actionViewLogsFolder_triggered();
     void on_actionViewJavaFolder_triggered();
     void on_actionViewTemplateFolder_triggered();
-
-    void on_actionViewSkinsFolder_triggered();
 
     void on_actionViewSelectedInstFolder_triggered();
     void on_actionViewInstanceDataFolder_triggered();
@@ -130,27 +107,10 @@ class MainWindow : public QMainWindow {
 
     void refreshInstances();
 
-    void checkForUpdates();
-
     void on_actionSettings_triggered();
-
-    void on_actionManageSkins_triggered();
 
     void on_actionManageAccounts_triggered();
 
-    void on_actionReportBug_triggered();
-
-    void on_actionClearMetadata_triggered();
-
-#ifdef Q_OS_MACOS
-    void on_actionAddToPATH_triggered();
-#endif
-
-    void on_actionOpenWiki_triggered();
-
-    void on_actionMoreNews_triggered();
-
-    void newsButtonClicked();
 
     void on_actionLaunchInstance_triggered();
 
@@ -158,11 +118,6 @@ class MainWindow : public QMainWindow {
 
     void on_actionDeleteInstance_triggered();
 
-    void setGroupIcon(QString group);
-    void removeGroupIcon(QString group);
-
-    void deleteGroup(QString group);
-    void renameGroup(QString group);
     void undoTrashInstance();
 
     inline void on_actionExportInstance_triggered() { on_actionExportInstanceZip_triggered(); }
@@ -178,18 +133,9 @@ class MainWindow : public QMainWindow {
 
     void taskEnd();
 
-    /**
-     * called when an icon is changed in the icon model.
-     */
-    void iconUpdated(QString);
-
     void showInstanceContextMenu(const QPoint&);
 
-    void updateMainToolBar();
-
     void updateLaunchButton();
-
-    void updateThemeMenu();
 
     void instanceActivated(QModelIndex);
 
@@ -209,33 +155,15 @@ class MainWindow : public QMainWindow {
 
     void repopulateAccountsMenu();
 
-    void updateNewsLabel();
-
-    void konamiTriggered();
-
     void globalSettingsClosed();
-
-    void setStatusBarVisibility(bool);
-
-    void lockToolbars(bool);
-
-#ifndef Q_OS_MACOS
-    void keyReleaseEvent(QKeyEvent* event) override;
-#endif
 
     void refreshCurrentInstance();
 
    private:
     void retranslateUi();
 
-    void updateInstanceToolBarOrientation(Qt::Orientation orientation);
-
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
-    void setCatBackground(bool enabled);
-    void updateCatState();
-    void updateInstanceToolIcon(QString new_icon);
     void setSelectedInstanceById(const QString& id);
-    void updateStatusCenter();
     void setInstanceActionsEnabled(bool enabled);
 
     void runModalTask(Task* task);
@@ -246,23 +174,12 @@ class MainWindow : public QMainWindow {
    private:
     Ui::MainWindow* ui;
     // these are managed by Qt's memory management model!
-    InstanceView* view = nullptr;
+    QListView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;
-    QToolButton* newsLabel = nullptr;
-    QLabel* m_statusLeft = nullptr;
-    QLabel* m_statusCenter = nullptr;
-    QToolButton* m_changeIconButton = nullptr;
-    QAction* m_instanceToolBarTopSeparator = nullptr;
-    QAction* m_instanceInfoWidget = nullptr;
-    QAction* m_catSeparator = nullptr;
     EditableLabel* m_nameLabel = nullptr;
-    QToolButton* helpMenuButton = nullptr;
-    KonamiCode* secretEventFilter = nullptr;
-
-    unique_qobject_ptr<NewsChecker> m_newsChecker;
+    QActionGroup* m_accountsGroup = nullptr;
 
     MinecraftInstance* m_selectedInstance = nullptr;
-    QString m_currentInstIcon;
 
     // managed by the application object
     Task* m_versionLoadTask = nullptr;

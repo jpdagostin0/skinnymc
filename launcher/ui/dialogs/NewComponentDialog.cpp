@@ -39,10 +39,8 @@
 
 #include <BaseVersion.h>
 #include <InstanceList.h>
-#include <icons/IconList.h>
 #include <tasks/Task.h>
 
-#include "IconPickerDialog.h"
 #include "ProgressDialog.h"
 #include "VersionSelectDialog.h"
 

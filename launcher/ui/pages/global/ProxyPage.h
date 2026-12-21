@@ -41,6 +41,7 @@
 #include <memory>
 
 #include "ui/pages/BasePage.h"
+#include "ui/Icons.h"
 
 namespace Ui {
 class ProxyPage;
@@ -54,7 +55,7 @@ class ProxyPage : public QWidget, public BasePage {
     ~ProxyPage();
 
     QString displayName() const override { return tr("Proxy"); }
-    QIcon icon() const override { return QIcon::fromTheme("proxy"); }
+    QIcon icon() const override { return Icons::get("proxy"); }
     QString id() const override { return "proxy-settings"; }
     QString helpPage() const override { return "Proxy-settings"; }
     bool apply() override;

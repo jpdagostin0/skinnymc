@@ -3,18 +3,15 @@
   stdenv,
   cmake,
   cmark,
-  gamemode,
   jdk17,
   kdePackages,
   libnbtplusplus,
   ninja,
   pkg-config,
-  qrencode,
   self,
   stripJavaArchivesHook,
   tomlplusplus,
   zlib,
-  msaClientID ? null,
   libarchive,
 }:
 
@@ -38,7 +35,7 @@ let
 in
 
 stdenv.mkDerivation {
-  pname = "prismlauncher-unwrapped";
+  pname = "skinnymc-unwrapped";
   version = "12.0-unstable-${date}";
 
   src = lib.fileset.toSource {
@@ -64,7 +61,7 @@ stdenv.mkDerivation {
   # Ensure that instance shortcuts point to our final wrapper, rather than this unwrapped version
   postPatch = ''
     substituteInPlace launcher/minecraft/ShortcutUtils.cpp \
-      --replace-fail 'QApplication::applicationFilePath()' 'QProcessEnvironment::systemEnvironment().value("NIX_LAUNCHER_WRAPPER", "${placeholder "out"}/bin/prismlauncher")'
+      --replace-fail 'QApplication::applicationFilePath()' 'QProcessEnvironment::systemEnvironment().value("NIX_LAUNCHER_WRAPPER", "${placeholder "out"}/bin/skinnymc")'
   '';
 
   nativeBuildInputs = [
@@ -79,26 +76,18 @@ stdenv.mkDerivation {
   buildInputs = [
     cmark
     kdePackages.qtbase
-    kdePackages.qtnetworkauth
-    qrencode
     libarchive
     tomlplusplus
     zlib
-  ]
-  ++ lib.optional stdenv.hostPlatform.isLinux gamemode;
+  ];
 
   cmakeFlags = [
     # downstream branding
     (lib.cmakeFeature "Launcher_BUILD_PLATFORM" "nixpkgs")
   ]
-  ++ lib.optionals (msaClientID != null) [
-    (lib.cmakeFeature "Launcher_MSA_CLIENT_ID" (toString msaClientID))
-  ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     # we wrap our binary manually
     (lib.cmakeFeature "INSTALL_BUNDLE" "nodeps")
-    # disable built-in updater
-    (lib.cmakeFeature "MACOSX_SPARKLE_UPDATE_FEED_URL" "''")
     (lib.cmakeFeature "CMAKE_INSTALL_PREFIX" "${placeholder "out"}/Applications/")
   ];
 
@@ -107,19 +96,15 @@ stdenv.mkDerivation {
   dontWrapQtApps = true;
 
   meta = {
-    description = "Free, open source launcher for Minecraft";
+    description = "Small Minecraft launcher (slimmed-down Prism Launcher fork)";
     longDescription = ''
-      Allows you to have multiple, separate instances of Minecraft (each with
-      their own mods, texture packs, saves, etc) and helps you manage them and
-      their associated options with a simple interface.
+      Keeps multiple, separate instances of Minecraft (each with their own
+      mods, resource packs, saves, etc) with a minimal GUI and a terminal UI.
     '';
-    homepage = "https://prismlauncher.org/";
+    homepage = "https://github.com/jpdagostin0/skinnymc";
     license = lib.licenses.gpl3Only;
-    maintainers = with lib.maintainers; [
-      Scrumplex
-      getchoo
-    ];
-    mainProgram = "prismlauncher";
+    maintainers = [ ];
+    mainProgram = "skinnymc";
     platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };
 }

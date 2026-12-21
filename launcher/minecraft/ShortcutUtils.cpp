@@ -44,7 +44,6 @@
 
 #include <BuildConfig.h>
 #include <DesktopServices.h>
-#include <icons/IconList.h>
 
 namespace ShortcutUtils {
 
@@ -54,10 +53,7 @@ bool createInstanceShortcut(const Shortcut& shortcut, const QString& filePath)
         return false;
 
     QString appPath = QApplication::applicationFilePath();
-    auto icon = APPLICATION->icons()->icon(shortcut.iconKey.isEmpty() ? shortcut.instance->iconKey() : shortcut.iconKey);
-    if (icon == nullptr) {
-        icon = APPLICATION->icons()->icon("grass");
-    }
+    const QIcon icon = APPLICATION->logo();
     QString iconPath;
     QStringList args;
 #if defined(Q_OS_MACOS)
@@ -75,8 +71,7 @@ bool createInstanceShortcut(const Shortcut& shortcut, const QString& filePath)
         return false;
     }
 
-    QIcon iconObj = icon->icon();
-    bool success = iconObj.pixmap(1024, 1024).save(iconPath, "ICNS");
+    bool success = icon.pixmap(1024, 1024).save(iconPath, "ICNS");
     iconFile.close();
 
     if (!success) {
@@ -104,7 +99,7 @@ bool createInstanceShortcut(const Shortcut& shortcut, const QString& filePath)
         QMessageBox::critical(shortcut.parent, QObject::tr("Create Shortcut"), QObject::tr("Failed to create icon for shortcut: %1").arg(iconFile.errorString()));
         return false;
     }
-    bool success = icon->icon().pixmap(64, 64).save(&iconFile, "PNG");
+    bool success = icon.pixmap(64, 64).save(&iconFile, "PNG");
     iconFile.close();
 
     if (!success) {
@@ -130,7 +125,7 @@ bool createInstanceShortcut(const Shortcut& shortcut, const QString& filePath)
         QMessageBox::critical(shortcut.parent, QObject::tr("Create Shortcut"), QObject::tr("Failed to create icon for shortcut: %1").arg(iconFile.errorString()));
         return false;
     }
-    bool success = icon->icon().pixmap(64, 64).save(&iconFile, "ICO");
+    bool success = icon.pixmap(64, 64).save(&iconFile, "ICO");
     iconFile.close();
 
     // restore original window icon

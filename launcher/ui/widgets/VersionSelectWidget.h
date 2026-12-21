@@ -59,7 +59,6 @@ class VersionSelectWidget : public QWidget {
     //! Starts a task that loads the list.
     void loadList(bool forceReload = false);
 
-    bool hasVersions() const;
     BaseVersion::Ptr selectedVersion() const;
     void selectRecommended();
     void selectCurrent();

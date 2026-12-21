@@ -31,18 +31,3 @@ MessageLevel MessageLevel::takeFromLine(QString& line)
     return MessageLevel::Unknown;
 }
 
-/* Get message level from a line from the launcher log. Line is modified if it was successful. */
-MessageLevel MessageLevel::takeFromLauncherLine(QString& line)
-{
-    // Level prefix
-    int startMark = 0;
-    while (startMark < line.size() && (line[startMark].isDigit() || line[startMark].isSpace() || line[startMark] == '.'))
-        ++startMark;
-    int endmark = line.indexOf(":");
-    if (startMark < line.size() && endmark != -1) {
-        auto level = MessageLevel::fromName(line.left(endmark).mid(startMark));
-        line = line.mid(endmark + 2);
-        return level;
-    }
-    return MessageLevel::Unknown;
-}

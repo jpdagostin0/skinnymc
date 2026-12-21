@@ -119,7 +119,6 @@ void ImportPage::updateState()
                 auto extra_info = QMap(m_extra_info);
                 qDebug() << "Pack Extra Info" << extra_info << m_extra_info;
                 dialog->setSuggestedPack(fi.completeBaseName(), new InstanceImportTask(url, false, this, std::move(extra_info)));
-                dialog->setSuggestedIcon("default");
             }
         } else if (url.scheme() == "curseforge") {
             // need to find the download link for the modpack
@@ -168,7 +167,6 @@ void ImportPage::updateState()
                     extra_info.insert("pack_version_id", fileId);
 
                     dialog->setSuggestedPack(pack_name, new InstanceImportTask(dl_url, false, this, std::move(extra_info)));
-                    dialog->setSuggestedIcon("default");
 
                 } else {
                     CustomMessageBox::selectable(this, tr("Error"), tr("This url isn't a valid modpack !"), QMessageBox::Critical)->show();
@@ -188,7 +186,6 @@ void ImportPage::updateState()
             QFileInfo fi(url.fileName());
             auto extra_info = QMap(m_extra_info);
             dialog->setSuggestedPack(fi.completeBaseName(), new InstanceImportTask(url, false, this, std::move(extra_info)));
-            dialog->setSuggestedIcon("default");
         }
     } else {
         dialog->setSuggestedPack();

@@ -113,13 +113,8 @@ class BaseInstance : public QObject {
     QString uuid() const { return m_uuid; }
     void regenerateUuid();
 
-    void setMinecraftRunning(bool running);
     void setRunning(bool running);
     bool isRunning() const;
-    int64_t totalTimePlayed() const;
-    int64_t lastTimePlayed() const;
-    bool countTimePlayed() const;
-    void resetTimePlayed();
 
     /// get the type of this instance
     QString instanceType() const;
@@ -147,16 +142,8 @@ class BaseInstance : public QObject {
     /// Value used for instance window titles
     QString windowTitle() const;
 
-    QString iconKey() const;
-    void setIconKey(const QString& val);
 
-    QString notes() const;
-    void setNotes(const QString& val);
 
-    QString getPreLoadCommand();
-    QString getPreLaunchCommand();
-    QString getPostExitCommand();
-    QString getWrapperCommand();
 
     bool isManagedPack() const;
     QString getManagedPackType() const;
@@ -170,14 +157,6 @@ class BaseInstance : public QObject {
 
     /// Traits. Normally inside the version, depends on instance implementation.
     virtual QSet<QString> traits() const = 0;
-
-    /**
-     * Gets the time that the instance was last launched.
-     * Stored in milliseconds since epoch.
-     */
-    qint64 lastLaunch() const;
-    /// Sets the last launched time to 'val' milliseconds since epoch
-    void setLastLaunch(qint64 val = QDateTime::currentMSecsSinceEpoch());
 
     /*!
      * \brief Gets this instance's settings object.
@@ -222,8 +201,6 @@ class BaseInstance : public QObject {
      * Returns the root folder to use for looking up log files
      */
     virtual QStringList getLogFileSearchPaths() = 0;
-
-    virtual QString getStatusbarDescription() = 0;
 
     /// FIXME: this really should be elsewhere...
     virtual QString instanceConfigFolder() const = 0;
@@ -270,7 +247,6 @@ class BaseInstance : public QObject {
     QStringList getLinkedInstances() const;
     void setLinkedInstances(const QStringList& list);
     void addLinkedInstanceId(const QString& id);
-    bool removeLinkedInstanceId(const QString& id);
     bool isLinkedToInstanceId(const QString& id) const;
 
     bool isLegacy() const;
@@ -293,12 +269,7 @@ class BaseInstance : public QObject {
 
     void runningStatusChanged(bool running);
 
-    void profilerChanged();
-
     void statusChanged(Status from, Status to);
-
-   protected slots:
-    void iconUpdated(const QString& key);
 
    protected: /* data */
     QString m_rootDir;
@@ -306,7 +277,6 @@ class BaseInstance : public QObject {
     // InstanceFlags m_flags;
     bool m_isRunning = false;
     std::unique_ptr<LaunchTask> m_launchProcess;
-    QDateTime m_timeStarted;
     RuntimeContext m_runtimeContext;
 
    private: /* data */

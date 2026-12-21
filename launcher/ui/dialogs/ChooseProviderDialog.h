@@ -43,7 +43,6 @@ class ChooseProviderDialog : public QDialog {
 
    private:
     void addProviders();
-    void disableInput();
 
     auto getSelectedProvider() const -> ModPlatform::ResourceProvider;
 

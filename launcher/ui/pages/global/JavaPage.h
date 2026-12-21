@@ -41,6 +41,7 @@
 #include "JavaCommon.h"
 #include "ui/pages/BasePage.h"
 #include "ui/widgets/JavaSettingsWidget.h"
+#include "ui/Icons.h"
 
 class SettingsObject;
 
@@ -56,7 +57,7 @@ class JavaPage : public QWidget, public BasePage {
     ~JavaPage();
 
     QString displayName() const override { return tr("Java"); }
-    QIcon icon() const override { return QIcon::fromTheme("java"); }
+    QIcon icon() const override { return Icons::get("java"); }
     QString id() const override { return "java-settings"; }
     QString helpPage() const override { return "Java-settings"; }
     void retranslate() override;

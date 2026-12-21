@@ -25,10 +25,7 @@ class InstanceTask : public Task {
 
     void setStagingPath(const QString& stagingPath) { m_stagingPath = stagingPath; }
 
-    void setIcon(const QString& icon) { m_instIcon = icon; }
     void setCopyTemplateDir(const bool copyTemplateDir) { m_copyTemplateDir = copyTemplateDir; };
-    void setGroup(const QString& group) { m_instGroup = group; }
-    QString group() const { return m_instGroup; }
 
     void setTargetDir(const QString& dir) { m_targetDir = dir; }
     QString targetDir() const { return m_targetDir; }
@@ -60,8 +57,6 @@ class InstanceTask : public Task {
 
    protected: /* data */
     SettingsObject* m_globalSettings{};
-    QString m_instIcon;
-    QString m_instGroup;
     QString m_targetDir;
     QString m_stagingPath;
 
