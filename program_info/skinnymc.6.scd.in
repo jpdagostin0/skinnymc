@@ -1,93 +1,74 @@
-@Launcher_APP_BINARY_NAME@(6)
-
+skinnymc(6)
 
 # NAME
 
-@Launcher_APP_BINARY_NAME@ - a launcher and instance manager for Minecraft.
-
+skinnymc - a terminal launcher and instance manager for Minecraft
 
 # SYNOPSIS
 
-*@Launcher_APP_BINARY_NAME@* [OPTIONS...]
-
+*skinnymc* [OPTIONS...] [URL...]
 
 # DESCRIPTION
 
-@Launcher_DisplayName@ is a small terminal launcher for Minecraft that manages multiple
-instances and imports modpacks from Modrinth and CurseForge. Run without options, it opens
-an interface listing your instances.
-It is a fork of @Launcher_DisplayName@ and is not affiliated with or endorsed by it.
+SkinnyMC is a small terminal launcher for Minecraft. It manages instances (Minecraft with Forge,
+NeoForge, Fabric, Quilt or LiteLoader), installs mods, resource packs and shader packs from Modrinth
+and CurseForge, imports modpacks and plays with offline accounts. Run without options, it opens an
+interface listing your instances. Its data is compatible with Prism Launcher's.
+
+SkinnyMC is a fork of Prism Launcher and is not affiliated with or endorsed by it.
 
 # OPTIONS
 
 *-d, --dir*=DIRECTORY
-	Use DIRECTORY as the @Launcher_DisplayName@ root.
+	Use DIRECTORY as the data directory ("." for the current directory).
 
 *-l, --launch*=INSTANCE_ID
-	Launch the instance specified by INSTANCE_ID and print its log instead of opening the
-	interface.
+	Launch the instance and print its log instead of opening the interface. Ctrl-C stops the game.
 
 *-I, --import*=URL
-	Import the instance or modpack at URL (a local path or a link) instead of opening the
-	interface.
+	Import an instance or modpack (.mrpack, CurseForge zip, Prism/MultiMC instance zip, packwiz
+	pack.toml) from a local path or a link instead of opening the interface. URLs given without an
+	option are imported too.
+
+*-a, --profile*=NAME
+	Use the offline account NAME (with --launch).
 
 *-o, --offline*=NAME
-	Play as NAME (only valid in combination with --launch).
+	Play as NAME (with --launch).
 
 *-s, --server*=ADDRESS
-	Join the server at ADDRESS (only valid in combination with --launch).
+	Join the server at ADDRESS (with --launch).
 
 *-w, --world*=WORLD
-	Join the singleplayer world WORLD (only valid in combination with --launch).
-
-*--alive*
-	Write a small 'live.check' file after @Launcher_DisplayName@ starts.
+	Open the singleplayer world WORLD (with --launch).
 
 *-h, --help*
-	Display help text and exit.
+	Show the options and exit.
 
-*-v, --version*
-	Display program version and exit.
-
-*-a, --profile*=PROFILE
-	Use the account specified by PROFILE (only valid in combination with --launch).
+*-V, --version*
+	Show the version and exit.
 
 # ENVIRONMENT
 
-The behavior of the launcher can be customized by the following environment
-variables, besides other common Qt variables:
+*SKINNYMC_DATA_DIR*
+	The data directory when --dir isn't given. Otherwise it is $XDG_DATA_HOME/SkinnyMC, by default
+	~/.local/share/SkinnyMC.
 
-*QT_LOGGING_RULES*
-	Specifies which logging categories are shown in the logs. One can
-	enable/disable multiple categories by separating them with a semicolon (;).
+*SKINNYMC_IMAGES*
+	*0* turns pictures off; *kitty* forces the kitty graphics protocol. By default pictures use the
+	kitty protocol in kitty, Ghostty and WezTerm and coloured half blocks elsewhere.
 
-	The specific syntax, and alternatives to this setting, can be found at
-	https://doc.qt.io/qt-6/qloggingcategory.html#configuring-categories.
-
-*QT_MESSAGE_PATTERN*
-	Specifies the format in which the console output will be shown.
-
-	Available options, as well as syntax, can be viewed at
-	https://doc.qt.io/qt-6/qtglobal.html#qSetMessagePattern.
+*SSL_CERT_FILE*
+	A PEM file with the certificate authorities to trust, instead of the system's bundle.
 
 # EXIT STATUS
 
 *0*
-	Success
+	Success.
 
 *1*
-	Failure (syntax or usage error; configuration error; unexpected error).
-
-# BUGS
-
-@Launcher_BUG_TRACKER_URL@
+	Failure (usage error, a failed import or launch, or the game exited with an error).
 
 # RESOURCES
 
-GitHub: @Launcher_Git@
-
-Main website: https://@Launcher_Domain@
-
-# AUTHORS
-
-@Launcher_Authors@
+GitHub: https://github.com/jpdagostin0/skinnymc

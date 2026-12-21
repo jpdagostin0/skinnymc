@@ -3,18 +3,12 @@
   stdenv,
   cmake,
   fetchFromGitHub,
-  meson,
-  stb,
+  git,
   jdk17,
-  kdePackages,
-  libnbtplusplus,
   ninja,
-  pkg-config,
+  scdoc,
   self,
   stripJavaArchivesHook,
-  tomlplusplus,
-  zlib,
-  libarchive,
 
   # The Nix sandbox has no network, so the build can't fetch a CurseForge key itself.
   # Without one, CurseForge is disabled unless FlameKeyOverride is set in skinnymc.cfg.
@@ -39,36 +33,74 @@ let
     else
       "unknown";
 
-  # Tui Widgets and its dependencies, built statically by cmake/TuiWidgets.cmake (same revisions)
-  termpaint = fetchFromGitHub {
-    owner = "termpaint";
-    repo = "termpaint";
-    rev = "773b344fd6997c8c3ae1e7d83bd081e652e28f10";
-    hash = "sha256-34uVWM3ao6JNJuIKKFfQGPUxNe0TijHqBSPBnTwRp0M=";
-  };
-  posixsignalmanager = fetchFromGitHub {
-    owner = "textshell";
-    repo = "posixsignalmanager";
-    rev = "6fa40e48380d1179fcd6f5175b8bc9fb1e2a455d";
-    hash = "sha256-5oU14xLXAAOuOz3s+9e9tOyu2xSMcrNotG3k3L/ghGY=";
-  };
-  tuiwidgets = fetchFromGitHub {
-    owner = "tuiwidgets";
-    repo = "tuiwidgets";
-    rev = "37cb81f94b95d5797415d4c3b0dd575f2ac4e686";
-    hash = "sha256-DN/Ky5SvrOdGgXDICTb1vlgAaHO+rln6LXAlkoVKywA=";
-  };
-  libwebp = fetchFromGitHub {
-    owner = "webmproject";
-    repo = "libwebp";
-    rev = "v1.6.0";
-    hash = "sha256-7i4fGBTsTjAkBzCjVqXqX4n22j6dLgF/0mz4ajNA45U=";
+  # The libraries cmake/Dependencies.cmake fetches (same revisions), built from source and linked statically
+  deps = {
+    wolfssl = fetchFromGitHub {
+      owner = "wolfSSL";
+      repo = "wolfssl";
+      rev = "v5.9.6-stable";
+      hash = "sha256-txM2aDdeGyOagZpu4cyCGb0jJ2NZF+M9D6LG24TFwz0=";
+    };
+    curl = fetchFromGitHub {
+      owner = "curl";
+      repo = "curl";
+      rev = "curl-8_24_0";
+      hash = "sha256-b6okQsMKJMxO/MCl2gUah+85T5S5d+8zIwpQivzN+Dg=";
+    };
+    miniz = fetchFromGitHub {
+      owner = "richgel999";
+      repo = "miniz";
+      rev = "3.1.2";
+      hash = "sha256-/MAJWZXZ+pbelFduGE75rK/x9qEzxSFEj8RJWe3JUv0=";
+    };
+    nlohmann-json = fetchFromGitHub {
+      owner = "nlohmann";
+      repo = "json";
+      rev = "v3.12.0";
+      hash = "sha256-cECvDOLxgX7Q9R3IE86Hj9JJUxraDQvhoyPDF03B2CY=";
+    };
+    tomlplusplus = fetchFromGitHub {
+      owner = "marzer";
+      repo = "tomlplusplus";
+      rev = "v3.5.1";
+      hash = "sha256-I10kkBxE5h052ZN2MfZVguk23XCxO/vQCeDkEXAcpto=";
+    };
+    ftxui = fetchFromGitHub {
+      owner = "ArthurSonzogni";
+      repo = "FTXUI";
+      rev = "v7.0.3";
+      hash = "sha256-hKdmzraAgKwvOGQXpglD9lm0465j92AAn2MhS9ZM4jA=";
+    };
+    cli11 = fetchFromGitHub {
+      owner = "CLIUtils";
+      repo = "CLI11";
+      rev = "v2.7.2";
+      hash = "sha256-lFMv7WH/Gv+lRjs9tH6QYk+E/QC39ndzvtYKwpGNkmg=";
+    };
+    stb = fetchFromGitHub {
+      owner = "nothings";
+      repo = "stb";
+      rev = "21866938dc8288aec83f31bb02e655a0d3847cd7";
+      hash = "sha256-M6vqFKPF58KoQwroSbJUJ+2acjCyx7Fv3TtUmy+imtI=";
+    };
+    libwebp = fetchFromGitHub {
+      owner = "webmproject";
+      repo = "libwebp";
+      rev = "v1.6.0";
+      hash = "sha256-7i4fGBTsTjAkBzCjVqXqX4n22j6dLgF/0mz4ajNA45U=";
+    };
+    doctest = fetchFromGitHub {
+      owner = "doctest";
+      repo = "doctest";
+      rev = "v2.5.3";
+      hash = "sha256-+/IEISqN9HdaCJ0udLVUitOUziLvF/D3POecZMoXuho=";
+    };
   };
 in
 
 stdenv.mkDerivation {
   pname = "skinnymc-unwrapped";
-  version = "12.0-unstable-${date}";
+  version = "13.0-unstable-${date}";
 
   src = lib.fileset.toSource {
     root = ../.;
@@ -76,62 +108,48 @@ stdenv.mkDerivation {
       ../CMakeLists.txt
       ../COPYING.md
 
-      ../buildconfig
       ../cmake
-      ../launcher
       ../libraries
       ../program_info
+      ../src
       ../tests
     ];
   };
 
-  postUnpack = ''
-    rm -rf source/libraries/libnbtplusplus
-    ln -s ${libnbtplusplus} source/libraries/libnbtplusplus
-  '';
-
   nativeBuildInputs = [
     cmake
-    meson
+    git
     ninja
-    kdePackages.extra-cmake-modules
-    pkg-config
     jdk17
+    scdoc
     stripJavaArchivesHook
   ];
 
-  buildInputs = [
-    kdePackages.qtbase
-    stb
-    libarchive
-    tomlplusplus
-    zlib
-  ];
-
   cmakeFlags = [
-    # downstream branding
-    (lib.cmakeFeature "Launcher_BUILD_PLATFORM" "nixpkgs")
     (lib.cmakeBool "Launcher_FETCH_CURSEFORGE_API_KEY" false)
     (lib.cmakeFeature "Launcher_CURSEFORGE_API_KEY" curseforgeApiKey)
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_TERMPAINT" "${termpaint}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_POSIXSIGNALMANAGER" "${posixsignalmanager}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_TUIWIDGETS" "${tuiwidgets}")
-    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LIBWEBP" "${libwebp}")
-  ]
-  ++ lib.optionals stdenv.hostPlatform.isDarwin [
-    # we wrap our binary manually
-    (lib.cmakeFeature "INSTALL_BUNDLE" "nodeps")
-    (lib.cmakeFeature "CMAKE_INSTALL_PREFIX" "${placeholder "out"}/Applications/")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_WOLFSSL" "${deps.wolfssl}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_CURL" "${deps.curl}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_MINIZ" "${deps.miniz}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON" "${deps.nlohmann-json}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_TOMLPLUSPLUS" "${deps.tomlplusplus}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_FTXUI" "${deps.ftxui}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_CLI11" "${deps.cli11}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_STB" "${deps.stb}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LIBWEBP" "${deps.libwebp}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_DOCTEST" "${deps.doctest}")
   ];
 
   doCheck = true;
-
-  dontWrapQtApps = true;
-  # meson only builds the Tui Widgets libraries from inside CMake
-  dontUseMesonConfigure = true;
+  # the network tests need the internet, which the sandbox doesn't have
+  checkPhase = ''
+    runHook preCheck
+    ./skinny_tests -tce="*[net]*"
+    runHook postCheck
+  '';
 
   meta = {
-    description = "Small Minecraft launcher (slimmed-down Prism Launcher fork)";
+    description = "Small terminal Minecraft launcher (Prism Launcher's data format, no Qt)";
     longDescription = ''
       Keeps multiple, separate instances of Minecraft (each with their own
       mods, resource packs, saves, etc) from the terminal.
@@ -140,6 +158,6 @@ stdenv.mkDerivation {
     license = lib.licenses.gpl3Only;
     maintainers = [ ];
     mainProgram = "skinnymc";
-    platforms = lib.platforms.linux ++ lib.platforms.darwin;  # termpaint is POSIX only
+    platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };
 }

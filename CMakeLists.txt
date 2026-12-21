@@ -45,6 +45,7 @@ add_subdirectory(libraries/launcher)
 add_subdirectory(libraries/javacheck)
 
 add_subdirectory(src)
+add_subdirectory(program_info)
 
 if(BUILD_TESTING)
     enable_testing()

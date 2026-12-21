@@ -112,6 +112,13 @@ void downloadedRuntimes(Collector& out)
 /// JAVA_HOME and the PATH entries that contain a java, like Prism's addJavasFromEnv.
 void fromEnvironment(Collector& out)
 {
+    // packagers list their JDKs' java executables here (the Nix package does), ':'-separated
+    std::istringstream packaged(environment("SKINNYMC_JAVA_PATHS"));
+    for (std::string java; std::getline(packaged, java, ':');) {
+        if (!java.empty()) {
+            out.add(java);
+        }
+    }
     if (const auto home = environment("JAVA_HOME"); !home.empty()) {
         out.add(fs::path(home) / "bin" / "java");
     }

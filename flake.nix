@@ -1,20 +1,14 @@
 {
-  description = "SkinnyMC: a small Minecraft launcher (fork of Prism Launcher)";
+  description = "SkinnyMC: a small terminal Minecraft launcher (Prism Launcher's data format, no Qt)";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
-
-    libnbtplusplus = {
-      url = "github:PrismLauncher/libnbtplusplus";
-      flake = false;
-    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      libnbtplusplus,
     }:
 
     let
@@ -145,8 +139,6 @@
               echo "Sourcing ${wrapper-env}"
               source ${wrapper-env}
 
-              git submodule update --init --force
-
               if [ ! -f compile_commands.json ]; then
                 cmakeConfigurePhase
                 cd ..
@@ -171,10 +163,7 @@
         {
           skinnymc-unwrapped = prev.callPackage ./nix/unwrapped.nix {
             inherit (llvm) stdenv;
-            inherit
-              libnbtplusplus
-              self
-              ;
+            inherit self;
           };
 
           skinnymc = final.callPackage ./nix/wrapper.nix { };
