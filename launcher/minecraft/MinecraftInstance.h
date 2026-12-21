@@ -80,7 +80,6 @@ class MinecraftInstance : public BaseInstance {
     QString shaderPacksDir() const;
     QString modsRoot() const override;
     QString coreModsDir() const;
-    QString nilModsDir() const;
     QString dataPacksDir();
     QString libDir() const;
     QString worldDir() const;
@@ -111,7 +110,6 @@ class MinecraftInstance : public BaseInstance {
     //////  Mod Lists  //////
     ModFolderModel* loaderModList();
     ModFolderModel* coreModList();
-    ModFolderModel* nilModList();
     ResourcePackFolderModel* resourcePackList();
     TexturePackFolderModel* texturePackList();
     ShaderPackFolderModel* shaderPackList();
@@ -160,7 +158,6 @@ class MinecraftInstance : public BaseInstance {
     std::unique_ptr<PackProfile> m_components;
     std::unique_ptr<ModFolderModel> m_loader_mod_list;
     std::unique_ptr<ModFolderModel> m_core_mod_list;
-    std::unique_ptr<ModFolderModel> m_nil_mod_list;
     std::unique_ptr<ResourcePackFolderModel> m_resource_pack_list;
     std::unique_ptr<ShaderPackFolderModel> m_shader_pack_list;
     std::unique_ptr<TexturePackFolderModel> m_texture_pack_list;

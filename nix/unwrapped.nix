@@ -2,8 +2,8 @@
   lib,
   stdenv,
   cmake,
-  cmark,
   ftxui,
+  md4c,
   jdk17,
   kdePackages,
   libnbtplusplus,
@@ -75,9 +75,9 @@ stdenv.mkDerivation {
   ];
 
   buildInputs = [
-    cmark
     kdePackages.qtbase
     ftxui
+    md4c
     libarchive
     tomlplusplus
     zlib

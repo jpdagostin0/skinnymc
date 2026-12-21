@@ -66,9 +66,6 @@ void Resource::parseFile()
         if (fileName.endsWith(".zip") || fileName.endsWith(".jar")) {
             m_type = ResourceType::ZIPFILE;
             fileName.chop(4);
-        } else if (fileName.endsWith(".nilmod")) {
-            m_type = ResourceType::ZIPFILE;
-            fileName.chop(7);
         } else if (fileName.endsWith(".litemod")) {
             m_type = ResourceType::LITEMOD;
             fileName.chop(8);

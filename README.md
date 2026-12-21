@@ -34,7 +34,7 @@ cmake --build build
 ```
 
 Dependencies: Qt 6.8+ (Core, Widgets, Concurrent, Network, Svg),
-cmark, libarchive, tomlplusplus, zlib, extra-cmake-modules, FTXUI (fetched at configure time if not installed), and a JDK 17 for the bundled Java
+libarchive, md4c, tomlplusplus, zlib, extra-cmake-modules, FTXUI (fetched at configure time if not installed), and a JDK 17 for the bundled Java
 helpers. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
 `-DJava_JAVAC_EXECUTABLE=/path/to/jdk17/bin/javac` if needed.
 

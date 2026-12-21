@@ -875,10 +875,10 @@ endif()
 
 target_link_libraries(Launcher_logic
     ftxui::component
+    md4c::md4c-html
     Launcher_murmur2
     nbt++
     ${ZLIB_LIBRARIES}
-    qdcss
     BuildConfig
     Qt${QT_VERSION_MAJOR}::Widgets
     # Required for WinRT
@@ -924,24 +924,17 @@ endif()
 
 target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Xml
     Qt${QT_VERSION_MAJOR}::Network
     Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Gui
     Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::Widgets
-    ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
 )
 target_link_libraries(Launcher_logic
-    cmark::cmark
     LocalPeer
     Launcher_rainbow
 )
-if (TARGET ${Launcher_QT_DBUS})
-    target_compile_definitions(Launcher_logic PUBLIC WITH_QTDBUS)
-endif()
-
 if(APPLE)
     set(CMAKE_MACOSX_RPATH 1)
     set(CMAKE_INSTALL_RPATH "@loader_path/../Frameworks/")

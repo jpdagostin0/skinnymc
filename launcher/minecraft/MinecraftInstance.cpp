@@ -323,11 +323,6 @@ QString MinecraftInstance::coreModsDir() const
     return FS::PathCombine(gameRoot(), "coremods");
 }
 
-QString MinecraftInstance::nilModsDir() const
-{
-    return FS::PathCombine(gameRoot(), "nilmods");
-}
-
 QString MinecraftInstance::dataPacksDir()
 {
     QString relativePath = settings()->get("GlobalDataPacksPath").toString();
@@ -1000,15 +995,6 @@ ModFolderModel* MinecraftInstance::coreModList()
     return m_core_mod_list.get();
 }
 
-ModFolderModel* MinecraftInstance::nilModList()
-{
-    if (!m_nil_mod_list) {
-        bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_nil_mod_list.reset(new ModFolderModel(nilModsDir(), this, is_indexed, false, "nilmods"));
-    }
-    return m_nil_mod_list.get();
-}
-
 ResourcePackFolderModel* MinecraftInstance::resourcePackList()
 {
     if (!m_resource_pack_list) {
@@ -1047,7 +1033,7 @@ DataPackFolderModel* MinecraftInstance::dataPackList()
 
 QList<ResourceFolderModel*> MinecraftInstance::resourceLists()
 {
-    return { loaderModList(), coreModList(), nilModList(), resourcePackList(), texturePackList(), shaderPackList(), dataPackList() };
+    return { loaderModList(), coreModList(), resourcePackList(), texturePackList(), shaderPackList(), dataPackList() };
 }
 
 WorldList* MinecraftInstance::worldList()

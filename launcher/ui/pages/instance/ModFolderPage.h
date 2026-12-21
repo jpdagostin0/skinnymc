@@ -92,17 +92,3 @@ class CoreModFolderPage : public ModFolderPage {
 
     virtual bool shouldDisplay() const override;
 };
-
-class NilModFolderPage : public ModFolderPage {
-    Q_OBJECT
-   public:
-    explicit NilModFolderPage(MinecraftInstance* inst, ModFolderModel* mods, QWidget* parent = 0);
-    virtual ~NilModFolderPage() = default;
-
-    virtual QString displayName() const override { return tr("Nilmods"); }
-    virtual QIcon icon() const override { return Icons::get("coremods"); }
-    virtual QString id() const override { return "nilmods"; }
-    virtual QString helpPage() const override { return "Nilmods"; }
-
-    virtual bool shouldDisplay() const override;
-};

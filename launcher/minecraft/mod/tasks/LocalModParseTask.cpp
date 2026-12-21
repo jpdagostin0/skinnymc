@@ -1,6 +1,5 @@
 #include "LocalModParseTask.h"
 
-#include <qdcss.h>
 #include <toml++/toml.h>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -543,32 +542,6 @@ ModDetails ReadLiteModInfo(const QByteArray& contents)
     return details;
 }
 
-// https://git.sleeping.town/unascribed/NilLoader/src/commit/d7fc87b255fc31019ff90f80d45894927fac6efc/src/main/java/nilloader/api/NilMetadata.java#L64
-ModDetails ReadNilModInfo(const QByteArray& contents, QString fname)
-{
-    ModDetails details;
-
-    QDCSS cssData = QDCSS(contents);
-    auto name = cssData.get("@nilmod.name");
-    auto desc = cssData.get("@nilmod.description");
-    auto authors = cssData.get("@nilmod.authors");
-
-    if (name->has_value()) {
-        details.name = name->value();
-    }
-    if (desc->has_value()) {
-        details.description = desc->value();
-    }
-    if (authors->has_value()) {
-        details.authors.append(authors->value());
-    }
-    details.version = cssData.get("@nilmod.version")->value_or("?");
-
-    details.mod_id = fname.remove(".nilmod.css");
-
-    return details;
-}
-
 bool process(Mod& mod)
 {
     switch (mod.type()) {
@@ -589,14 +562,10 @@ bool processZIP(Mod& mod)
     MMCZip::ArchiveReader zip(mod.fileinfo().filePath());
 
     bool baseForgePopulated = false;
-    bool isNilMod = false;
     bool isValid = false;
     QString manifestVersion = {};
-    QByteArray nilData = {};
-    QString nilFilePath = {};
 
-    if (const auto result = zip.parse([&details, &baseForgePopulated, &manifestVersion, &isValid, &nilData, &isNilMod,
-                                       &nilFilePath](MMCZip::ArchiveReader::File* file) -> Result<bool> {
+    if (const auto result = zip.parse([&details, &baseForgePopulated, &manifestVersion, &isValid](MMCZip::ArchiveReader::File* file) -> Result<bool> {
             auto filePath = file->filename();
 
             if (filePath == "META-INF/mods.toml" || filePath == "META-INF/neoforge.mods.toml") {
@@ -653,29 +622,12 @@ bool processZIP(Mod& mod)
                 isValid = true;
                 return true;
             }
-            if (filePath == "META-INF/nil/mappings.json") {
-                // nilloader uses the filename of the metadata file for the modid, so we can't know the exact filename
-                // thankfully, there is a good file to use as a canary so we don't look for nil meta all the time
-                isNilMod = true;
-                TRY(file->skip());
-                return !nilFilePath.isEmpty();
-            }
-            // nilmods can shade nilloader to be able to run as a standalone agent - which includes nilloader's own meta file
-            if (filePath.endsWith(".nilmod.css") && filePath != "nilloader.nilmod.css") {
-                TRY_INTO(nilData, file->readAll())
-                nilFilePath = filePath;
-                return isNilMod;
-            }
             TRY(file->skip());
             return false;
         });
         !result) {
         qWarning() << "Could not parse mod zip:" << result.error();
         return false;
-    }
-    if (isNilMod) {
-        details = ReadNilModInfo(nilData, nilFilePath);
-        isValid = true;
     }
     if (isValid) {
         mod.setDetails(details);

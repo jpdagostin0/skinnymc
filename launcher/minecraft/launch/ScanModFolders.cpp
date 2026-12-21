@@ -55,12 +55,6 @@ void ScanModFolders::executeTask()
     if (!cores->update()) {
         m_coreModsDone = true;
     }
-
-    auto nils = m_inst->nilModList();
-    connect(nils, &ModFolderModel::updateFinished, this, &ScanModFolders::nilModsDone, Qt::SingleShotConnection);
-    if (!nils->update()) {
-        m_nilModsDone = true;
-    }
     checkDone();
 }
 
@@ -76,15 +70,9 @@ void ScanModFolders::coreModsDone()
     checkDone();
 }
 
-void ScanModFolders::nilModsDone()
-{
-    m_nilModsDone = true;
-    checkDone();
-}
-
 void ScanModFolders::checkDone()
 {
-    if (m_modsDone && m_coreModsDone && m_nilModsDone) {
+    if (m_modsDone && m_coreModsDone) {
         emitSucceeded();
     }
 }

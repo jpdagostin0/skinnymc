@@ -260,13 +260,10 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Svg
             Test
             Widgets
-            Xml
         HINTS
             $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake
             C:/Qt/*/*/lib/cmake
     )
-    find_package(Qt6 COMPONENTS DBus HINTS /opt/qt/*/*/lib/cmake)
-    list(APPEND Launcher_QT_DBUS Qt6::DBus)
 else()
     message(FATAL_ERROR "Qt version ${Launcher_QT_VERSION_MAJOR} is not supported")
 endif()
@@ -276,8 +273,6 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
     set(QT_LIBS_DIR     ${QT${QT_VERSION_MAJOR}_INSTALL_PREFIX}/${QT${QT_VERSION_MAJOR}_INSTALL_LIBS})
     set(QT_LIBEXECS_DIR ${QT${QT_VERSION_MAJOR}_INSTALL_PREFIX}/${QT${QT_VERSION_MAJOR}_INSTALL_LIBEXECS})
 endif()
-
-find_package(cmark REQUIRED)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig REQUIRED)
@@ -299,6 +294,9 @@ if(NOT tomlplusplus_FOUND)
 endif()
 
 find_package(ZLIB REQUIRED)
+
+# Markdown to HTML for mod descriptions and changelogs (md4c is also what Qt uses internally)
+find_package(md4c REQUIRED)
 
 # Terminal interface (--tui). Use a system FTXUI if there is one, otherwise build it.
 find_package(ftxui QUIET)
@@ -455,7 +453,6 @@ add_subdirectory(libraries/javacheck) # java compatibility checker
 add_subdirectory(libraries/rainbow) # Qt extension for colors
 add_subdirectory(libraries/LocalPeer) # fork of a library from Qt solutions
 add_subdirectory(libraries/murmur2) # Hash for usage with the CurseForge API
-add_subdirectory(libraries/qdcss) # css parser
 
 ############################### Built Artifacts ###############################
 

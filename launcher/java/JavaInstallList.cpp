@@ -35,7 +35,6 @@
  */
 
 #include <QtNetwork>
-#include <QtXml>
 
 #include <QDebug>
 #include <algorithm>
