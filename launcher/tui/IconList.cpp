@@ -44,21 +44,28 @@ void IconList::paintEvent(Tui::ZPaintEvent* event)
     painter->clear(fg, bg);
     m_layer->clear();
 
-    const int rows = std::max(1, geometry().height());
-    m_top = std::clamp(m_top, std::max(0, m_current - rows + 1), m_current);
+    // each entry: a picture of s_iconColumns x s_rowHeight cells, the text and the detail line beside it
+    const int visible = std::max(1, geometry().height() / s_rowHeight);
+    m_top = std::clamp(m_top, std::max(0, m_current - visible + 1), m_current);
     const int width = geometry().width();
-    for (int row = 0; row < rows && m_top + row < m_items.size(); ++row) {
-        const auto& item = m_items[m_top + row];
-        const bool selected = m_top + row == m_current;
+    const int textX = s_iconColumns + 1;
+    for (int i = 0; i < visible && m_top + i < m_items.size(); ++i) {
+        const auto& item = m_items[m_top + i];
+        const int y = i * s_rowHeight;
+        const bool selected = m_top + i == m_current;
+        const auto rowFg = selected ? selectedFg : fg;
+        const auto rowBg = selected ? selectedBg : bg;
         if (selected) {
-            painter->clearRect(0, row, width, 1, selectedFg, selectedBg);
+            painter->clearRect(0, y, width, s_rowHeight, selectedFg, selectedBg);
         }
-        painter->writeWithColors(3, row, item.text, selected ? selectedFg : fg, selected ? selectedBg : bg);
+        painter->writeWithAttributes(textX, y, item.text, rowFg, rowBg, Tui::ZTextAttribute::Bold);
+        painter->writeWithColors(textX, y + 1, item.detail, selected ? rowFg : Tui::ZColor(Tui::TerminalColor::darkGray), rowBg);
+        const QRect iconCells(0, y, s_iconColumns, s_rowHeight);
         if (item.icon && TerminalImage::enabled()) {
             if (TerminalImage::kitty()) {
-                m_layer->add(item.icon, QRect(0, row, 2, 1));
+                m_layer->add(item.icon, iconCells);
             } else {
-                TerminalImage::paintBlocks(painter, item.icon->image, QRect(0, row, 2, 1));
+                TerminalImage::paintBlocks(painter, item.icon->image, iconCells);
             }
         }
     }
@@ -81,8 +88,8 @@ void IconList::keyEvent(Tui::ZKeyEvent* event)
     switch (event->key()) {
         case Tui::Key_Up: setCurrent(m_current - 1); break;
         case Tui::Key_Down: setCurrent(m_current + 1); break;
-        case Tui::Key_PageUp: setCurrent(m_current - page); break;
-        case Tui::Key_PageDown: setCurrent(m_current + page); break;
+        case Tui::Key_PageUp: setCurrent(m_current - page / s_rowHeight); break;
+        case Tui::Key_PageDown: setCurrent(m_current + page / s_rowHeight); break;
         case Tui::Key_Home: setCurrent(0); break;
         case Tui::Key_End: setCurrent(static_cast<int>(m_items.size()) - 1); break;
         case Tui::Key_Enter:

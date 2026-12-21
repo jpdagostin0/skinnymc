@@ -98,7 +98,7 @@ void InstallDialog::showResults()
 {
     QList<IconList::Item> items;
     for (const auto& pack : std::as_const(m_packs)) {
-        items.append({ QString("%1 — %2").arg(pack->name, pack->description.simplified()), ImageCache::instance()->fromUrl(QUrl(pack->logoUrl), 64) });
+        items.append({ pack->name, ImageCache::instance()->fromUrl(QUrl(pack->logoUrl), 128), pack->description.simplified() });
     }
     if (!m_status.isEmpty()) {
         items = { { m_status } };

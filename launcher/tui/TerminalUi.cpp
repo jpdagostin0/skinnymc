@@ -212,8 +212,8 @@ void Root::terminalChanged()
     m_main->setSizePolicyV(Tui::SizePolicy::Expanding);
     m_art = new VersionArt(this);
     m_list = new IconList(m_main);
-    m_list->setMinimumSize(32, 1);
-    m_list->setMaximumSize(32, Tui::tuiMaxSize);
+    m_list->setMinimumSize(36, 1);
+    m_list->setSizePolicyH(Tui::SizePolicy::Fixed);
     m_info = new Tui::ZTextLine(m_main);
     m_status = new Tui::ZTextLine(m_main);
     m_detail = new Tui::ZVBoxLayout();
@@ -321,8 +321,8 @@ void Root::refreshInstances()
     m_ids.clear();
     for (auto* instance : instances) {
         m_ids << instance->id();
-        const QString name = QString("%1 %2").arg(m_launches.contains(instance->id()) ? "▶" : " ", instance->name());
-        items.append({ name, m_art->picture(components(instance).value("net.minecraft"), 64) });
+        const QString name = m_launches.contains(instance->id()) ? "▶ " + instance->name() : instance->name();
+        items.append({ name, m_art->picture(components(instance).value("net.minecraft"), 128), describe(instance) });
         if (!m_logs.contains(instance->id())) {
             auto* log = new LogView(m_main);
             log->add(tr("No log yet. Press Enter to launch."), Tui::TerminalColor::darkGray);

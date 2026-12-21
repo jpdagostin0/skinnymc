@@ -3,6 +3,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 
 #include <Tui/ZButton.h>
 #include <Tui/ZEvent.h>
@@ -55,7 +56,7 @@ const TerminalImage::Picture* iconOf(const Resource& resource)
             }
             return MMCZip::ArchiveReader(path).readFile(entry).value_or(QByteArray());
         },
-        64);
+        128);
 }
 
 /// The files in one of the instance's resource folders. One page serves all three folders.
@@ -113,8 +114,8 @@ class ResourcePage : public IconList {
         QList<Item> items;
         for (int i = 0; i < m_model->size(); ++i) {
             const auto& resource = m_model->at(i);
-            const QString version = resource.version().isEmpty() ? QString() : "  " + resource.version();
-            items.append({ QString("[%1] %2%3").arg(resource.enabled() ? "x" : " ", resource.name(), version), iconOf(resource) });
+            const QString detail = QStringList{ resource.version(), resource.fileinfo().fileName() }.filter(QRegularExpression(".")).join("  ·  ");
+            items.append({ QString("[%1] %2").arg(resource.enabled() ? "x" : " ", resource.name()), iconOf(resource), detail });
         }
         if (items.isEmpty()) {
             items.append({ tr("Nothing here yet. Press i to install something.") });
