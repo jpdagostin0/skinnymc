@@ -42,14 +42,14 @@ only, so SkinnyMC builds for Linux, macOS and the BSDs. Newer JDKs reject their 
 ## Usage
 
 `skinnymc` lists your instances. Enter launches the selected instance and shows its download
-progress and game log. F10 opens the menu; Ctrl-N creates an instance, Ctrl-E edits it, Ctrl-K kills
-the game, Ctrl-L shows only the log, Ctrl-T switches to the next account, Ctrl-O adds an offline account
-and Ctrl-Q quits.
+progress and game log. The keys are shown at the bottom: n creates an instance, e edits it, k kills the
+game, l shows only the log (Esc goes back), a switches to the next account, o adds an offline account and
+q quits. F10 opens a menu with the same commands.
 
-Editing an instance (Ctrl-E): its mods, resource packs and shader packs (Enter turns one on or off,
-Alt-T installs from Modrinth or CurseForge with the newest file that fits and a mod's dependencies, Alt-D
-deletes), and its settings: name, memory, Java, JVM arguments, Minecraft version and mod loader, and
-deleting the instance.
+Editing an instance (e) has tabs for mods, resource packs, shader packs and settings (←/→ or 1–4). In the
+lists, i installs from Modrinth or CurseForge (the newest file that fits, with a mod's dependencies),
+Space or Enter turns the selected file on or off and d deletes it. Settings has the name, memory, Java,
+JVM arguments, the Minecraft version and mod loader, and deleting the instance.
 
 Creating an instance: pick a Minecraft version (Alt-V filters, Alt-S shows snapshots), a mod loader
 (its newest compatible version is used) and a name, then Enter. The dialog shows each version's key art:

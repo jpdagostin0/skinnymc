@@ -5,6 +5,7 @@
 #include <QStringListModel>
 
 #include <Tui/ZButton.h>
+#include <Tui/ZEvent.h>
 #include <Tui/ZInputBox.h>
 #include <Tui/ZTextLine.h>
 #include <Tui/ZVBoxLayout.h>
@@ -25,36 +26,28 @@ using Widgets::row;
 
 namespace {
 
-/// The files in one of the instance's resource folders: Enter enables/disables, Install… downloads more, Delete removes.
-/// One page serves all folders (hidden pages would still claim their Alt shortcuts).
-class ResourcePage : public Tui::ZWidget {
+/// The files in one of the instance's resource folders. One page serves all three folders.
+class ResourcePage : public Widgets::KeyListView {
    public:
-    ResourcePage(Tui::ZWidget* parent, MinecraftInstance* instance)
-        : Tui::ZWidget(parent), m_entries(new QStringListModel(this)), m_list(new Tui::ZListView(this))
+    ResourcePage(Tui::ZWidget* parent, MinecraftInstance* instance) : Widgets::KeyListView(parent), m_entries(new QStringListModel(this))
     {
-        setSizePolicyH(Tui::SizePolicy::Expanding);
-        setSizePolicyV(Tui::SizePolicy::Expanding);
-        m_list->setModel(m_entries);
-        auto* install = new Tui::ZButton(Tui::withMarkup, tr("Ins<m>t</m>all…"), this);
-        auto* remove = new Tui::ZButton(Tui::withMarkup, tr("<m>D</m>elete"), this);
-        auto* layout = new Tui::ZVBoxLayout();
-        layout->setSpacing(1);
-        layout->addWidget(m_list);
-        layout->add(row({ new Tui::ZTextLine(tr("Enter turns on/off"), this), install, remove }));
-        setLayout(layout);
-
-        connect(m_list, &Tui::ZListView::enterPressed, this, [this](int row) {
-            m_model->setResourceEnabled({ m_model->index(row) }, EnableAction::TOGGLE);
-        });
-        connect(remove, &Tui::ZButton::clicked, this, [this] {
-            const int row = m_list->currentIndex().row();
-            if (row < 0 || row >= m_model->size()) {
-                return;
+        setModel(m_entries);
+        auto toggle = [this] {
+            if (const int row = currentIndex().row(); m_model && row < m_model->size()) {
+                m_model->setResourceEnabled({ m_model->index(row) }, EnableAction::TOGGLE);
             }
-            Widgets::confirm(this, tr("Delete"), tr("Delete %1?").arg(m_model->at(row).fileinfo().fileName()),
-                             [this, row] { m_model->deleteResources({ m_model->index(row) }); });
-        });
-        connect(install, &Tui::ZButton::clicked, this, [this, instance] { new InstallDialog(Widgets::root(this), instance, m_model, m_type); });
+        };
+        auto remove = [this] {
+            if (const int row = currentIndex().row(); m_model && row < m_model->size()) {
+                Widgets::confirm(this, tr("Delete"), tr("Delete %1?").arg(m_model->at(row).fileinfo().fileName()),
+                                 [this, row] { m_model->deleteResources({ m_model->index(row) }); });
+            }
+        };
+        connect(this, &Tui::ZListView::enterPressed, this, toggle);
+        onKey("Space", toggle);
+        onKey("d", remove);
+        onKey("Delete", remove);
+        onKey("i", [this, instance] { new InstallDialog(Widgets::root(this), instance, m_model, m_type); });
     }
     ~ResourcePage() override { setFolder(nullptr, {}); }
 
@@ -88,61 +81,79 @@ class ResourcePage : public Tui::ZWidget {
             const QString version = resource.version().isEmpty() ? QString() : "  " + resource.version();
             entries << QString("[%1] %2%3").arg(resource.enabled() ? "x" : " ", resource.name(), version);
         }
-        const int current = m_list->currentIndex().row();
-        m_entries->setStringList(entries.isEmpty() ? QStringList{ tr("Nothing here yet. Install… downloads from Modrinth or CurseForge.") }
-                                                   : entries);
-        m_list->setCurrentIndex(m_entries->index(std::clamp(current, 0, static_cast<int>(entries.size()) - 1)));
+        const int current = currentIndex().row();
+        m_entries->setStringList(entries.isEmpty() ? QStringList{ tr("Nothing here yet. Press i to install something.") } : entries);
+        setCurrentIndex(m_entries->index(std::clamp(current, 0, static_cast<int>(entries.size()) - 1)));
     }
 
     ResourceFolderModel* m_model = nullptr;
     ModPlatform::ResourceType m_type{};
     QStringListModel* m_entries;
-    Tui::ZListView* m_list;
 };
 
 }  // namespace
 
 InstanceDialog::InstanceDialog(Tui::ZWidget* parent, MinecraftInstance* instance, std::function<void()> changed)
-    : Tui::ZDialog(parent), m_instance(instance), m_changed(std::move(changed)), m_pages(new Tui::ZListView(this))
+    : Tui::ZDialog(parent)
+    , m_instance(instance)
+    , m_changed(std::move(changed))
+    , m_tabBar(new Tui::ZTextLine(this))
+    , m_hint(new Tui::ZTextLine(this))
+    , m_resources(new ResourcePage(this, instance))
+    , m_settings(settingsPage())
 {
     Widgets::setupDialog(this, instance->name());
     setOptions(CloseOption | DeleteOnClose);
     setGeometry(parent->geometry().adjusted(2, 1, -2, -1));
-
-    m_pages->setItems({ tr("Mods"), tr("Resource packs"), tr("Shader packs"), tr("Settings") });
-    m_pages->setFixedSize(16, 6);
-    m_pages->setSizePolicyH(Tui::SizePolicy::Fixed);
-    auto* resources = new ResourcePage(this, instance);
-    m_pageWidgets = { resources, settingsPage() };
-    auto* pages = new Tui::ZVBoxLayout();
-    pages->addWidget(m_pages);
-    pages->addStretch();
-    auto* layout = new Tui::ZHBoxLayout();
-    layout->setSpacing(2);
-    layout->add(pages);
-    for (auto* page : m_pageWidgets) {
-        layout->addWidget(page);
-    }
+    auto* layout = new Tui::ZVBoxLayout();
+    layout->setSpacing(1);
+    layout->addWidget(m_tabBar);
+    layout->addWidget(m_resources);
+    layout->addWidget(m_settings);
+    layout->addWidget(m_hint);
     setLayout(layout);
+    for (int tab = 0; tab < 4; ++tab) {
+        static_cast<Widgets::KeyListView*>(m_resources)->onKey(QString::number(tab + 1), [this, tab] { showTab(tab); });
+    }
+    showTab(0);
+}
 
-    auto current = [this] { return m_pageWidgets[std::min<std::size_t>(m_pages->currentIndex().row(), 1)]; };
-    auto show = [this, resources, instance, current] {
-        const int row = m_pages->currentIndex().row();
-        if (row == 0) {
-            resources->setFolder(instance->loaderModList(), ModPlatform::ResourceType::Mod);
-        } else if (row == 1) {
-            resources->setFolder(instance->resourcePackList(), ModPlatform::ResourceType::ResourcePack);
-        } else if (row == 2) {
-            resources->setFolder(instance->shaderPackList(), ModPlatform::ResourceType::ShaderPack);
-        }
-        for (auto* page : m_pageWidgets) {
-            page->setVisible(page == current());
-        }
-    };
-    connect(m_pages->selectionModel(), &QItemSelectionModel::currentChanged, this, show);
-    connect(m_pages, &Tui::ZListView::enterPressed, this, [current] { current()->placeFocus()->setFocus(); });
-    show();
-    m_pages->setFocus();
+void InstanceDialog::showTab(int tab)
+{
+    static const char* const s_names[] = { "Mods", "Resource packs", "Shader packs", "Settings" };
+    m_tab = (tab + 4) % 4;
+    QStringList names;
+    for (int i = 0; i < 4; ++i) {
+        const QString name = tr(s_names[i]);
+        names << (i == m_tab ? QString("[ %1 ]").arg(name) : QString("  %1  ").arg(name));
+    }
+    m_tabBar->setText(names.join(" "));
+    auto* resources = static_cast<ResourcePage*>(m_resources);
+    if (m_tab == 0) {
+        resources->setFolder(m_instance->loaderModList(), ModPlatform::ResourceType::Mod);
+    } else if (m_tab == 1) {
+        resources->setFolder(m_instance->resourcePackList(), ModPlatform::ResourceType::ResourcePack);
+    } else if (m_tab == 2) {
+        resources->setFolder(m_instance->shaderPackList(), ModPlatform::ResourceType::ShaderPack);
+    }
+    m_resources->setVisible(m_tab < 3);
+    m_settings->setVisible(m_tab == 3);
+    // on Settings start on the Save button, so ←/→ still switch tabs until Tab moves into the fields
+    (m_tab < 3 ? m_resources : static_cast<Tui::ZWidget*>(m_settings->findChild<Tui::ZButton*>()))->setFocus();
+    m_hint->setText(m_tab < 3 ? tr("←/→ tabs · i install · Space/Enter on/off · d delete · Esc close")
+                              : tr("←/→ tabs · Tab moves between fields and buttons · Esc close"));
+}
+
+void InstanceDialog::keyEvent(Tui::ZKeyEvent* event)
+{
+    // keys the focused list or button didn't use
+    if (event->key() == Tui::Key_Left || event->key() == Tui::Key_Right) {
+        showTab(m_tab + (event->key() == Tui::Key_Left ? -1 : 1));
+    } else if (event->modifiers() == 0 && event->text().size() == 1 && event->text()[0] >= '1' && event->text()[0] <= '4') {
+        showTab(event->text()[0].unicode() - '1');
+    } else {
+        Tui::ZDialog::keyEvent(event);
+    }
 }
 
 Tui::ZWidget* InstanceDialog::settingsPage()

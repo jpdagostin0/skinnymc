@@ -2,10 +2,9 @@
 #pragma once
 
 #include <functional>
-#include <vector>
 
 #include <Tui/ZDialog.h>
-#include <Tui/ZListView.h>
+#include <Tui/ZTextLine.h>
 
 class MinecraftInstance;
 
@@ -15,11 +14,18 @@ class InstanceDialog : public Tui::ZDialog {
     /// \a changed runs when the name, version or the instance itself (deleted) changed.
     InstanceDialog(Tui::ZWidget* parent, MinecraftInstance* instance, std::function<void()> changed);
 
+   protected:
+    void keyEvent(Tui::ZKeyEvent* event) override;
+
    private:
     Tui::ZWidget* settingsPage();
+    void showTab(int tab);
 
     MinecraftInstance* m_instance;
     std::function<void()> m_changed;
-    Tui::ZListView* m_pages;
-    std::vector<Tui::ZWidget*> m_pageWidgets;
+    Tui::ZTextLine* m_tabBar;
+    Tui::ZTextLine* m_hint;
+    Tui::ZWidget* m_resources;
+    Tui::ZWidget* m_settings;
+    int m_tab = 0;
 };

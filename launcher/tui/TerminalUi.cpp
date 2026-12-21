@@ -161,7 +161,7 @@ class Root : public Tui::ZRoot {
 
     QStringListModel* m_model = nullptr;
     QStringList m_ids;
-    Tui::ZListView* m_list = nullptr;
+    Widgets::KeyListView* m_list = nullptr;
     Tui::ZWindow* m_main = nullptr;
     Tui::ZTextLine* m_info = nullptr;
     Tui::ZTextLine* m_status = nullptr;
@@ -178,7 +178,7 @@ void Root::command(const char* name, const QString& key, std::function<void()> r
 {
     connect(new Tui::ZCommandNotifier(QString::fromUtf8(name), this), &Tui::ZCommandNotifier::activated, this, run);
     if (!key.isEmpty()) {
-        connect(new Tui::ZShortcut(Tui::ZKeySequence::forShortcut(key), m_main, Tui::WindowShortcut), &Tui::ZShortcut::activated, this, run);
+        m_list->onKey(key, run);
     }
 }
 
@@ -189,14 +189,14 @@ void Root::terminalChanged()
     auto* menu = new Tui::ZMenubar(this);
     menu->setItems({
         { tr("<m>I</m>nstance"), "", {}, { { tr("<m>L</m>aunch"), "Enter", "Launch", {} },
-                                            { tr("<m>N</m>ew…"), "Ctrl-N", "New", {} },
-                                            { tr("<m>E</m>dit (mods, settings)…"), "Ctrl-E", "Edit", {} },
-                                            { tr("<m>K</m>ill"), "Ctrl-K", "Kill", {} },
-                                            { tr("Full <m>l</m>og"), "Ctrl-L", "Log", {} },
+                                            { tr("<m>N</m>ew…"), "n", "New", {} },
+                                            { tr("<m>E</m>dit (mods, settings)…"), "e", "Edit", {} },
+                                            { tr("<m>K</m>ill"), "k", "Kill", {} },
+                                            { tr("Full <m>l</m>og"), "l", "Log", {} },
                                             {},
-                                            { tr("<m>Q</m>uit"), "Ctrl-Q", "Quit", {} } } },
-        { tr("<m>A</m>ccount"), "", {}, { { tr("<m>N</m>ext account"), "Ctrl-T", "NextAccount", {} },
-                                           { tr("<m>A</m>dd offline account…"), "Ctrl-O", "AddAccount", {} } } },
+                                            { tr("<m>Q</m>uit"), "q", "Quit", {} } } },
+        { tr("<m>A</m>ccount"), "", {}, { { tr("<m>N</m>ext account"), "a", "NextAccount", {} },
+                                           { tr("<m>A</m>dd offline account…"), "o", "AddAccount", {} } } },
     });
 
     m_main = new Tui::ZWindow(this);
@@ -204,7 +204,7 @@ void Root::terminalChanged()
     m_main->setSizePolicyH(Tui::SizePolicy::Expanding);
     m_main->setSizePolicyV(Tui::SizePolicy::Expanding);
     m_model = new QStringListModel(this);
-    m_list = new Tui::ZListView(m_main);
+    m_list = new Widgets::KeyListView(m_main);
     m_list->setModel(m_model);
     m_list->setSizePolicyH(Tui::SizePolicy::Preferred);
     m_list->setMinimumSize(30, 1);
@@ -252,12 +252,18 @@ void Root::terminalChanged()
         }
     });
     command("Log", "l", [this] {
-        m_list->setVisible(!m_list->isVisible());
+        m_list->setVisible(false);
         if (auto* log = m_logs.value(selectedId())) {
             log->setFocus();
         }
+        setMessage({});
     });
-    command("NextAccount", "t", [] {
+    connect(new Tui::ZShortcut(Tui::ZKeySequence::forKey(Tui::Key_Escape), m_main, Tui::WindowShortcut), &Tui::ZShortcut::activated, this, [this] {
+        m_list->setVisible(true);
+        m_list->setFocus();
+        setMessage({});
+    });
+    command("NextAccount", "a", [] {
         auto* accounts = APPLICATION->accounts();
         int next = 0;
         for (int i = 0; i < accounts->count(); ++i) {
@@ -325,14 +331,16 @@ void Root::refreshInstances()
 void Root::refreshAccount()
 {
     auto account = APPLICATION->accounts()->defaultAccount();
-    m_account = account ? account->profileName() : tr("no account (Ctrl-O adds one)");
+    m_account = account ? account->profileName() : tr("none (o adds one)");
     setMessage(m_message);
 }
 
 void Root::setMessage(const QString& text)
 {
     m_message = text;
-    m_footer->setText(tr(" Account: %1 │ F10 menu │ %2").arg(m_account, m_message));
+    const QString keys = m_list->isVisible() ? tr("Enter launch · n new · e edit · k kill · l log · a/o account · q quit · F10 menu")
+                                             : tr("↑↓ PgUp PgDn scroll · Esc back");
+    m_footer->setText(m_message.isEmpty() ? tr(" Account: %1 │ %2").arg(m_account, keys) : tr(" Account: %1 │ %2").arg(m_account, m_message));
 }
 
 void Root::showSelected()
@@ -340,7 +348,7 @@ void Root::showSelected()
     const QString id = selectedId();
     auto* instance = APPLICATION->instances()->getInstanceById(id);
     m_info->setText(instance ? QString("%1 — %2").arg(instance->name(), describe(instance))
-                             : tr("No instances yet. Ctrl-N creates one; skinnymc --import <file> imports a modpack."));
+                             : tr("No instances yet. n creates one; skinnymc --import <file> imports a modpack."));
     m_status->setText(m_states.value(id, m_launches.contains(id) ? tr("Running") : tr("Idle")));
     for (auto it = m_logs.cbegin(); it != m_logs.cend(); ++it) {
         it.value()->setVisible(it.key() == id);
