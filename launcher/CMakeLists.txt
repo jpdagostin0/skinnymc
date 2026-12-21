@@ -808,6 +808,12 @@ SET(LAUNCHER_SOURCES
     # GUI - instance group view
     ui/InstanceProxyModel.cpp
     ui/InstanceProxyModel.h
+
+    # terminal interface (--tui)
+    tui/HeadlessLaunch.cpp
+    tui/HeadlessLaunch.h
+    tui/Tui.cpp
+    tui/Tui.h
 )
 
 if (APPLE)
@@ -868,6 +874,7 @@ if(${Launcher_USE_PCH})
 endif()
 
 target_link_libraries(Launcher_logic
+    ftxui::component
     Launcher_murmur2
     nbt++
     ${ZLIB_LIBRARIES}

@@ -10,6 +10,7 @@ problems to them.
 - Offline accounts only.
 - A plain instance list with a fixed instance toolbar, the system Qt style and one tinted icon atlas.
 - Instance settings open as a sub-window of the main window.
+- A terminal interface: `skinnymc --tui`.
 - Removed: Microsoft login, skins, news, the updater, themes and cat packs, translations, instance
   icons and groups, FTB/ATLauncher/Technic, paste upload, profilers, game-time tracking and most
   launch workarounds.
@@ -33,9 +34,16 @@ cmake --build build
 ```
 
 Dependencies: Qt 6.8+ (Core, Widgets, Concurrent, Network, Svg),
-cmark, libarchive, tomlplusplus, zlib, extra-cmake-modules, and a JDK 17 for the bundled Java
+cmark, libarchive, tomlplusplus, zlib, extra-cmake-modules, FTXUI (fetched at configure time if not installed), and a JDK 17 for the bundled Java
 helpers. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
 `-DJava_JAVAC_EXECUTABLE=/path/to/jdk17/bin/javac` if needed.
+
+## Terminal interface
+
+`skinnymc --tui` lists your instances in the terminal. Enter launches the selected instance and
+shows its download progress and game log; `l` opens the log, `k` kills the game, `a` switches to
+the next account, `n` adds an offline account and `q` quits. It shares the data directory with
+the GUI, so only one of them can run at a time.
 
 ## License
 

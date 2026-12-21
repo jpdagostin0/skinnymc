@@ -300,6 +300,22 @@ endif()
 
 find_package(ZLIB REQUIRED)
 
+# Terminal interface (--tui). Use a system FTXUI if there is one, otherwise build it.
+find_package(ftxui QUIET)
+if(NOT ftxui_FOUND)
+    include(FetchContent)
+    set(FTXUI_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+    set(FTXUI_QUIET ON CACHE BOOL "" FORCE)
+    FetchContent_Declare(ftxui
+        GIT_REPOSITORY https://github.com/ArthurSonzogni/FTXUI.git
+        GIT_TAG v7.0.3
+        GIT_SHALLOW TRUE
+        SYSTEM
+        EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(ftxui)
+endif()
+
 
 include(ECMQtDeclareLoggingCategory)
 

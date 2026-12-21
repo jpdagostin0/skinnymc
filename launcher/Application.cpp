@@ -71,6 +71,8 @@
 
 #include "ui/themes/ThemeManager.h"
 
+#include "tui/Tui.h"
+
 #include "ApplicationMessage.h"
 
 #include <algorithm>
@@ -133,6 +135,8 @@
 static const QLatin1String g_liveCheckFile("live.check");
 
 static bool isANSIColorConsole;
+// the terminal interface owns the terminal, so log output only goes to the log file
+static bool s_quietConsole = false;
 
 static const QString g_defaultLogFormat = QStringLiteral(
     "%{time process}"
@@ -218,6 +222,9 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
         out += QChar::LineFeed;
     }
 
+    if (s_quietConsole) {
+        return;
+    }
     QTextStream(stderr) << out.toLocal8Bit();
     fflush(stderr);
 }
@@ -255,7 +262,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "alive", "Write a small '" + g_liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
-          { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
+          { "show", "Opens the window for the specified instance (by instance ID)", "show" },
+          { "tui", "Use the terminal interface instead of the GUI" } });
     // Has to be positional for some OS to handle that properly
     parser.addPositionalArgument("URL", "Import the resource(s) at the given URL(s) (same as -I / --import)", "[URL...]");
 
@@ -276,6 +284,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     m_instanceIdToShowWindowOf = parser.value("show");
     m_showMainWindow = parser.isSet("show-window");
+    m_tui = parser.isSet("tui");
+    s_quietConsole = m_tui;
 
     for (const auto& url : parser.values("import")) {
         m_urlsToImport.append(normalizeImportUrl(url));
@@ -386,6 +396,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_peerInstance = new LocalPeer(this, appID);
         connect(m_peerInstance, &LocalPeer::messageReceived, this, &Application::messageReceived);
         if (m_peerInstance->isClient()) {
+            if (m_tui) {
+                std::cerr << "The launcher is already running with this data directory.\n";
+                ::exit(1);
+            }
             bool sentMessage = false;
             int timeout = 2000;
 
@@ -892,7 +906,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
 #endif
 
-        if (isTmpNoexec) {
+        if (isTmpNoexec && !m_tui) {
             auto infoMsg =
                 tr("Your /tmp directory is currently mounted with the 'noexec' flag enabled.\n"
                    "Some versions of Minecraft may not launch.\n"
@@ -914,7 +928,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     // the setup wizard applies the selected theme itself before it is shown
-    if (!createSetupWizard()) {
+    if (m_tui || !createSetupWizard()) {
         m_themeManager->applyCurrentlySelectedTheme(true);
     }
     performMainStartupAction();
@@ -987,6 +1001,18 @@ bool Application::event(QEvent* event)
 void Application::performMainStartupAction()
 {
     m_status = Application::Initialized;
+
+    {  // delete instances tmp dirctory
+        auto instDir = m_settings->get("InstanceDir").toString();
+        const QString tempRoot = FS::PathCombine(instDir, ".tmp");
+        FS::deletePath(tempRoot);
+    }
+
+    if (m_tui) {
+        auto* tui = new Tui(this);
+        tui->start();
+        return;
+    }
     if (!m_instanceIdToLaunch.isEmpty()) {
         auto* inst = instances()->getInstanceById(m_instanceIdToLaunch);
         if (inst) {
@@ -1030,12 +1056,6 @@ void Application::performMainStartupAction()
         // normal main window
         showMainWindow(false);
         qDebug() << "<> Main window shown.";
-    }
-
-    {  // delete instances tmp dirctory
-        auto instDir = m_settings->get("InstanceDir").toString();
-        const QString tempRoot = FS::PathCombine(instDir, ".tmp");
-        FS::deletePath(tempRoot);
     }
 
     if (!m_urlsToImport.isEmpty()) {
