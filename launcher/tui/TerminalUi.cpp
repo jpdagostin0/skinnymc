@@ -71,6 +71,74 @@ QString describe(MinecraftInstance* instance)
     return parts.join(", ");
 }
 
+/// The terminal's own background and text colour, with blue for selection and focus.
+Tui::ZPalette theme()
+{
+    using C = Tui::TerminalColor;
+    const Tui::ZColor none = Tui::ZColor::defaultColor();
+    const std::pair<const char*, Tui::ZColor> common[] = {
+        { "bg", none },
+        { "frame.focused.fg", C::brightWhite },
+        { "frame.focused.control.fg", C::brightBlue },
+        { "frame.unfocused.fg", C::darkGray },
+        { "text.fg", none },
+        { "text.bg", none },
+        { "control.fg", none },
+        { "control.bg", none },
+        { "control.focused.fg", C::brightWhite },
+        { "control.focused.bg", none },
+        { "control.disabled.fg", C::darkGray },
+        { "control.disabled.bg", none },
+        { "control.shortcut.fg", C::brightBlue },
+        { "control.shortcut.bg", none },
+        { "dataview.fg", none },
+        { "dataview.bg", none },
+        { "dataview.selected.fg", none },
+        { "dataview.selected.bg", C::darkGray },
+        { "dataview.selected.focused.fg", C::brightWhite },
+        { "dataview.selected.focused.bg", C::blue },
+        { "dataview.disabled.fg", C::darkGray },
+        { "dataview.disabled.bg", none },
+        { "dataview.disabled.selected.fg", none },
+        { "dataview.disabled.selected.bg", C::darkGray },
+        { "button.fg", none },
+        { "button.bg", C::darkGray },
+        { "button.default.fg", C::brightWhite },
+        { "button.default.bg", C::darkGray },
+        { "button.focused.fg", C::brightWhite },
+        { "button.focused.bg", C::blue },
+        { "button.disabled.fg", C::darkGray },
+        { "button.disabled.bg", none },
+        { "button.shortcut.fg", C::brightBlue },
+        { "button.shortcut.bg", C::darkGray },
+        { "lineedit.fg", none },
+        { "lineedit.bg", C::darkGray },
+        { "lineedit.focused.fg", C::brightWhite },
+        { "lineedit.focused.bg", C::darkGray },
+        { "lineedit.disabled.fg", C::darkGray },
+        { "lineedit.disabled.bg", none },
+        { "scrollbar.fg", C::darkGray },
+        { "scrollbar.bg", none },
+        { "scrollbar.control.fg", none },
+        { "scrollbar.control.bg", none },
+    };
+    QList<Tui::ZPalette::ColorDef> colors{
+        { "root.bg", none },         { "root.fg", none },           { "control.fg", none },        { "control.bg", none },
+        { "menu.fg", none },         { "menu.bg", none },           { "menu.shortcut.fg", C::brightBlue },
+        { "menu.shortcut.bg", none }, { "menu.disabled.fg", C::darkGray }, { "menu.disabled.bg", none },
+        { "menu.selected.fg", C::brightWhite }, { "menu.selected.bg", C::blue }, { "menu.selected.shortcut.fg", C::brightWhite },
+        { "menu.selected.shortcut.bg", C::blue }, { "menu.selected.disabled.fg", C::darkGray }, { "menu.selected.disabled.bg", C::blue },
+    };
+    for (const char* window : { "window.default.", "window.gray.", "window.cyan." }) {
+        for (const auto& [key, color] : common) {
+            colors.append({ QString::fromUtf8(window) + QString::fromUtf8(key), color });
+        }
+    }
+    auto palette = Tui::ZPalette::black();
+    palette.setColors(colors);
+    return palette;
+}
+
 /// A dialog with the widget made by \a content and OK / Cancel; OK passes that widget to \a accepted.
 void dialog(Tui::ZWidget* parent,
             const QString& title,
@@ -146,6 +214,7 @@ void Root::command(const char* name, const QString& key, std::function<void()> r
 
 void Root::terminalChanged()
 {
+    setPalette(theme());
     ensureCommandManager();
     auto* menu = new Tui::ZMenubar(this);
     menu->setItems({
@@ -182,9 +251,6 @@ void Root::terminalChanged()
     for (auto* line : { m_info, m_status, m_footer }) {
         line->setSizePolicyH(Tui::SizePolicy::Expanding);
     }
-    Tui::ZPalette footerColors;
-    footerColors.setColors({ { "control.fg", Tui::Colors::black }, { "control.bg", Tui::Colors::lightGray } });
-    m_footer->setPalette(footerColors);
 
     auto* layout = new Tui::ZVBoxLayout();
     layout->addWidget(menu);
