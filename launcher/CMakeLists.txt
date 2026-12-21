@@ -44,8 +44,6 @@ set(CORE_SOURCES
     InstanceImportTask.h
     InstanceImportTask.cpp
 
-    # Resource downloading task
-
     # Use tracking separate from memory management
     Usable.h
 
@@ -528,14 +526,18 @@ SET(LAUNCHER_SOURCES
     # terminal interface
     tui/Cli.cpp
     tui/Cli.h
-    tui/CreateInstanceView.cpp
-    tui/CreateInstanceView.h
+    tui/CreateDialog.cpp
+    tui/CreateDialog.h
     tui/HeadlessLaunch.cpp
     tui/HeadlessLaunch.h
+    tui/LogView.cpp
+    tui/LogView.h
+    tui/MetaVersions.cpp
+    tui/MetaVersions.h
     tui/TerminalImage.cpp
     tui/TerminalImage.h
-    tui/Tui.cpp
-    tui/Tui.h
+    tui/TerminalUi.cpp
+    tui/TerminalUi.h
     tui/VersionArt.cpp
     tui/VersionArt.h
 )
@@ -585,7 +587,7 @@ if(${Launcher_USE_PCH})
 endif()
 
 target_link_libraries(Launcher_logic
-    ftxui::component
+    TuiWidgets
     Launcher_murmur2
     nbt++
     ${ZLIB_LIBRARIES}

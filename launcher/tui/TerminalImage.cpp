@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "tui/TerminalImage.h"
 
+#include <Tui/ZPainter.h>
+#include <Tui/ZSymbol.h>
+#include <Tui/ZTerminal.h>
+
 #include <QtGlobal>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
@@ -93,6 +98,23 @@ std::optional<Image> decode(const QByteArray& data, int maxSize)
     return image;
 }
 
+double cellAspect()
+{
+#ifdef Q_OS_UNIX
+    winsize size{};
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col && size.ws_row && size.ws_xpixel && size.ws_ypixel) {
+        return (static_cast<double>(size.ws_ypixel) / size.ws_row) / (static_cast<double>(size.ws_xpixel) / size.ws_col);
+    }
+#endif
+    return 2.0;
+}
+
+}  // namespace TerminalImage
+
+using namespace TerminalImage;
+
+namespace {
+
 bool kittySupported()
 {
     if (const char* forced = std::getenv("SKINNYMC_IMAGES")) {
@@ -106,73 +128,106 @@ bool kittySupported()
            envContains("TERM", "ghostty") || envContains("TERM_PROGRAM", "ghostty") || envContains("TERM_PROGRAM", "WezTerm");
 }
 
-double cellAspect()
-{
-#ifdef Q_OS_UNIX
-    winsize size{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col && size.ws_row && size.ws_xpixel && size.ws_ypixel) {
-        const double cellWidth = static_cast<double>(size.ws_xpixel) / size.ws_col;
-        const double cellHeight = static_cast<double>(size.ws_ypixel) / size.ws_row;
-        return cellHeight / cellWidth;
-    }
-#endif
-    return 2.0;
-}
-
+/// Sends RGBA pixels, zlib-compressed and base64-encoded in chunks. q=2 keeps the terminal's replies out of the input.
 std::string kittyTransmit(std::uint32_t id, const Image& image)
 {
     // qCompress prefixes the zlib stream with its 4-byte length, which the protocol doesn't want
     const QByteArray raw = QByteArray::fromRawData(reinterpret_cast<const char*>(image.rgba.data()), static_cast<qsizetype>(image.rgba.size()));
     const QByteArray encoded = qCompress(raw).mid(4).toBase64();
-
     constexpr qsizetype s_chunk = 4096;
     std::string out;
     for (qsizetype offset = 0; offset < encoded.size(); offset += s_chunk) {
-        const bool last = offset + s_chunk >= encoded.size();
-        const std::string_view chunk(encoded.constData() + offset, static_cast<std::size_t>(std::min(s_chunk, encoded.size() - offset)));
         std::string control;
         if (offset == 0) {
             control = "a=t,f=32,o=z,q=2,i=" + std::to_string(id) + ",s=" + std::to_string(image.width) + ",v=" + std::to_string(image.height) + ",";
         }
-        control += last ? "m=0" : "m=1";
-        out += escape(control, chunk);
+        control += offset + s_chunk >= encoded.size() ? "m=0" : "m=1";
+        out += escape(control, std::string_view(encoded.constData() + offset, static_cast<std::size_t>(std::min(s_chunk, encoded.size() - offset))));
     }
     return out;
 }
 
-std::string kittyPlace(std::uint32_t id, int column, int row, int columns, int rows)
+void writeOut(const std::string& data)
 {
-    // save the cursor, move to the cell (1-based), place without moving the cursor, restore
-    return "\x1b" "7\x1b[" + std::to_string(row + 1) + ";" + std::to_string(column + 1) + "H" +
-           escape("a=p,q=2,C=1,p=1,i=" + std::to_string(id) + ",c=" + std::to_string(columns) + ",r=" + std::to_string(rows)) + "\x1b" "8";
+    std::fwrite(data.data(), 1, data.size(), stdout);
+    std::fflush(stdout);
 }
 
-std::string kittyRemovePlacements()
+}  // namespace
+
+ImageView::ImageView(Tui::ZWidget* parent) : Tui::ZWidget(parent), m_kitty(kittySupported())
 {
-    return escape("a=d,d=a,q=2");
+    setSizePolicyH(Tui::SizePolicy::Fixed);
+    setSizePolicyV(Tui::SizePolicy::Fixed);
 }
 
-std::string kittyFree()
+ImageView::~ImageView()
 {
-    return escape("a=d,d=A,q=2");
-}
-
-ftxui::Element halfBlocks(const Image& image, int columns, int rows)
-{
-    const Image small = shrink(image, columns, rows * 2);
-    auto pixel = [&](int x, int y) {
-        const auto* px = &small.rgba[(static_cast<std::size_t>(y) * small.width + x) * 4];
-        return ftxui::Color::RGB(px[0], px[1], px[2]);
-    };
-    ftxui::Elements lines;
-    for (int y = 0; y < rows; ++y) {
-        ftxui::Elements cells;
-        for (int x = 0; x < columns; ++x) {
-            cells.push_back(ftxui::text("▀") | ftxui::color(pixel(x, y * 2)) | ftxui::bgcolor(pixel(x, y * 2 + 1)));
-        }
-        lines.push_back(ftxui::hbox(std::move(cells)));
+    if (!m_sent.empty()) {
+        writeOut(escape("a=d,d=A,q=2"));  // removes the placement and frees the pictures
     }
-    return ftxui::vbox(std::move(lines));
 }
 
-}  // namespace TerminalImage
+void ImageView::setImage(const Image* image, std::uint32_t id, const QString& note)
+{
+    m_image = image;
+    m_id = id;
+    m_note = note;
+    update();
+}
+
+void ImageView::paintEvent(Tui::ZPaintEvent* event)
+{
+    auto* painter = event->painter();
+    const auto fg = getColor(TUISYM_LITERAL("control.fg"));
+    const auto bg = getColor(TUISYM_LITERAL("control.bg"));
+    painter->clear(fg, bg);
+    const int columns = geometry().width();
+    const int rows = geometry().height();
+    const char* setting = std::getenv("SKINNYMC_IMAGES");
+    if (!m_image || (setting && std::string_view(setting) == "0")) {
+        painter->writeWithColors(std::max(0, (columns - static_cast<int>(m_note.size())) / 2), rows / 2, m_note, fg, bg);
+        return;
+    }
+    if (m_kitty) {
+        if (!m_connected && terminal()) {
+            // the picture goes over the cells after the frame is written
+            connect(terminal(), &Tui::ZTerminal::afterRendering, this, [this] { place(); });
+            m_connected = true;
+        }
+        return;
+    }
+    const Image small = shrink(*m_image, columns, rows * 2);
+    auto pixel = [&small](int x, int y) {
+        const auto* px = &small.rgba[(static_cast<std::size_t>(y) * small.width + x) * 4];
+        return Tui::ZColor(px[0], px[1], px[2]);
+    };
+    for (int y = 0; y < rows; ++y) {
+        for (int x = 0; x < columns; ++x) {
+            painter->writeWithColors(x, y, QStringLiteral("▀"), pixel(x, y * 2), pixel(x, y * 2 + 1));
+        }
+    }
+}
+
+void ImageView::place()
+{
+    const bool shown = m_image && isVisible();
+    const QRect target = shown ? QRect(mapToTerminal({ 0, 0 }), geometry().size()) : QRect();
+    if (target == m_placed && m_id == m_placedId) {
+        return;
+    }
+    std::string out = escape("a=d,d=a,q=2");  // remove the old placement
+    if (shown) {
+        if (std::ranges::find(m_sent, m_id) == m_sent.end()) {
+            out += kittyTransmit(m_id, *m_image);
+            m_sent.push_back(m_id);
+        }
+        // save the cursor, move to the cell (1-based), place without moving the cursor, restore
+        out += "\x1b" "7\x1b[" + std::to_string(target.y() + 1) + ";" + std::to_string(target.x() + 1) + "H" +
+               escape("a=p,q=2,C=1,p=1,i=" + std::to_string(m_id) + ",c=" + std::to_string(target.width()) + ",r=" + std::to_string(target.height())) +
+               "\x1b" "8";
+    }
+    m_placed = target;
+    m_placedId = m_id;
+    writeOut(out);
+}

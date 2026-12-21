@@ -103,7 +103,7 @@ else()
 endif()
 
 # Link-time optimization lets the compiler inline and drop code across translation units and
-# static libraries (Launcher_logic, FTXUI, nbt++, ...).
+# static libraries (Launcher_logic, nbt++, ...).
 option(Launcher_LTO "Use link-time optimization for release builds" ON)
 if(Launcher_LTO AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     include(CheckIPOSupported)
@@ -339,21 +339,8 @@ endif()
 
 find_package(ZLIB REQUIRED)
 
-# Terminal interface. Use a system FTXUI if there is one, otherwise build it.
-find_package(ftxui QUIET)
-if(NOT ftxui_FOUND)
-    include(FetchContent)
-    set(FTXUI_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
-    set(FTXUI_QUIET ON CACHE BOOL "" FORCE)
-    FetchContent_Declare(ftxui
-        GIT_REPOSITORY https://github.com/ArthurSonzogni/FTXUI.git
-        GIT_TAG v7.0.3
-        GIT_SHALLOW TRUE
-        SYSTEM
-        EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(ftxui)
-endif()
+# Terminal interface
+include(TuiWidgets)
 
 # stb_image decodes the version pictures in the terminal interface. Use a system copy if there is one.
 find_path(STB_INCLUDE_DIR stb_image.h PATH_SUFFIXES stb)

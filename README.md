@@ -33,18 +33,20 @@ cmake --build build
 ```
 
 Dependencies: Qt 6.8+ (Core, Concurrent, Network),
-libarchive, tomlplusplus, zlib, extra-cmake-modules, FTXUI and stb (both fetched at configure time if not installed), and a JDK 17 for the bundled Java
-helpers. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
+libarchive, tomlplusplus, zlib, extra-cmake-modules, stb (fetched at configure time if not installed), meson and
+pkg-config, and a JDK 17 for the bundled Java helpers. The terminal interface uses [Tui Widgets](https://tuiwidgets.namepad.de/)
+with termpaint and PosixSignalManager; the build fetches pinned versions and links them statically. They are POSIX
+only, so SkinnyMC builds for Linux, macOS and the BSDs. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
 `-DJava_JAVAC_EXECUTABLE=/path/to/jdk17/bin/javac` if needed.
 
 ## Usage
 
 `skinnymc` lists your instances. Enter launches the selected instance and shows its download
-progress and game log; `c` creates an instance, `l` opens the log, `k` kills the game, `a` switches
-to the next account, `n` adds an offline account and `q` quits.
+progress and game log. F10 opens the menu; Ctrl-N creates an instance, Ctrl-K kills the game, Ctrl-L
+shows only the log, Ctrl-T switches to the next account, Ctrl-O adds an offline account and Ctrl-Q quits.
 
-Creating an instance: pick a Minecraft version (type to filter, Tab shows snapshots), a mod loader
-(its newest compatible version is used) and a name. The version picker shows each version's key art:
+Creating an instance: pick a Minecraft version (Alt-V filters, Alt-S shows snapshots), a mod loader
+(its newest compatible version is used) and a name, then Enter. The dialog shows each version's key art:
 as a real picture in terminals with the kitty graphics protocol (kitty, Ghostty, WezTerm), otherwise
 drawn with coloured blocks. `SKINNYMC_IMAGES=0` or `=kitty` overrides the detection.
 

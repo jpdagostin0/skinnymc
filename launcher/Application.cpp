@@ -53,7 +53,7 @@
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 #include "tui/Cli.h"
-#include "tui/Tui.h"
+#include "tui/TerminalUi.h"
 
 #include <algorithm>
 #include <iostream>
@@ -667,7 +667,7 @@ void Application::performMainStartupAction()
         });
         return;
     }
-    auto* tui = new Tui(this);
+    auto* tui = new TerminalUi(this);
     tui->start();
 }
 

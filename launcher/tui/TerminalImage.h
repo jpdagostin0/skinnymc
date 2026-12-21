@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
-#include <QByteArray>
-
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include <ftxui/dom/elements.hpp>
+#include <QByteArray>
+#include <QRect>
 
-/// Pictures in the terminal: the kitty graphics protocol where the terminal speaks it (kitty, Ghostty, WezTerm),
-/// otherwise coloured half blocks, which any colour terminal can show.
+#include <Tui/ZWidget.h>
+
 namespace TerminalImage {
 
 struct Image {
@@ -23,20 +22,33 @@ struct Image {
 /// Decode a PNG or JPEG and shrink it to at most \a maxSize pixels on its longer side.
 std::optional<Image> decode(const QByteArray& data, int maxSize);
 
-/// Whether pictures can be sent to this terminal with the kitty graphics protocol.
-/// SKINNYMC_IMAGES=0 turns this off, SKINNYMC_IMAGES=kitty forces it on.
-bool kittySupported();
-
 /// Width / height of one terminal cell in pixels (2.0 if the terminal doesn't say).
 double cellAspect();
 
-/// Escape sequences for the kitty graphics protocol. Responses are suppressed (q=2) so they don't reach the input.
-std::string kittyTransmit(std::uint32_t id, const Image& image);
-std::string kittyPlace(std::uint32_t id, int column, int row, int columns, int rows);
-std::string kittyRemovePlacements();
-std::string kittyFree();
-
-/// The picture drawn with "▀" cells: each cell shows two pixels, its foreground on top and its background below.
-ftxui::Element halfBlocks(const Image& image, int columns, int rows);
-
 }  // namespace TerminalImage
+
+/// Shows a picture: with the kitty graphics protocol where the terminal speaks it (kitty, Ghostty, WezTerm),
+/// otherwise drawn with "▀" cells (two pixels per cell). SKINNYMC_IMAGES=0 turns pictures off, =kitty forces the protocol.
+class ImageView : public Tui::ZWidget {
+   public:
+    explicit ImageView(Tui::ZWidget* parent = nullptr);
+    ~ImageView() override;
+
+    /// \a id identifies the picture for the terminal; \a note is shown while there is no picture.
+    void setImage(const TerminalImage::Image* image, std::uint32_t id, const QString& note);
+
+   protected:
+    void paintEvent(Tui::ZPaintEvent* event) override;
+
+   private:
+    void place();
+
+    const TerminalImage::Image* m_image = nullptr;
+    std::uint32_t m_id = 0;
+    QString m_note;
+    bool m_kitty;
+    bool m_connected = false;
+    QRect m_placed;
+    std::uint32_t m_placedId = 0;
+    std::vector<std::uint32_t> m_sent;
+};

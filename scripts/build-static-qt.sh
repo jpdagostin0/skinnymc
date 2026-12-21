@@ -46,7 +46,6 @@ cd "$build"
     -no-feature-topleveldomain -no-feature-publicsuffix-qt -no-feature-publicsuffix-system -no-feature-networkdiskcache \
     -no-feature-animation -no-feature-easingcurve \
     -no-feature-identityproxymodel -no-feature-transposeproxymodel -no-feature-concatenatetablesproxymodel \
-    -no-feature-stringlistmodel \
     -no-feature-system-doubleconversion -no-feature-system-libb2 \
     -openssl-runtime -qt-pcre -system-zlib \
     -- -G Ninja

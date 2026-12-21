@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "tui/CreateDialog.h"
+
+#include <QItemSelectionModel>
+#include <QStringListModel>
+
+#include <cmath>
+
+#include <Tui/ZButton.h>
+#include <Tui/ZCheckBox.h>
+#include <Tui/ZHBoxLayout.h>
+#include <Tui/ZInputBox.h>
+#include <Tui/ZLabel.h>
+#include <Tui/ZListView.h>
+#include <Tui/ZVBoxLayout.h>
+
+#include "Application.h"
+#include "InstanceList.h"
+#include "meta/Index.h"
+#include "minecraft/VanillaInstanceCreationTask.h"
+#include "tui/LogView.h"
+#include "tui/MetaVersions.h"
+#include "tui/TerminalImage.h"
+#include "tui/VersionArt.h"
+
+namespace {
+
+constexpr int s_artColumns = 36;
+
+Tui::ZListView* listView(Tui::ZWidget* parent, QStringListModel* model, int width, int height)
+{
+    auto* view = new Tui::ZListView(parent);
+    view->setModel(model);
+    view->setFixedSize(width, height);
+    return view;
+}
+
+Tui::ZHBoxLayout* row(std::initializer_list<Tui::ZWidget*> widgets)
+{
+    auto* layout = new Tui::ZHBoxLayout();
+    layout->setSpacing(1);
+    for (auto* widget : widgets) {
+        layout->addWidget(widget);
+    }
+    return layout;
+}
+
+Tui::ZLabel* label(Tui::ZWidget* parent, const QString& markup, Tui::ZWidget* buddy)
+{
+    auto* label = new Tui::ZLabel(Tui::withMarkup, markup, parent);
+    label->setBuddy(buddy);
+    return label;
+}
+
+}  // namespace
+
+CreateDialog::CreateDialog(Tui::ZWidget* parent, std::function<void(const QString&)> created)
+    : Tui::ZDialog(parent)
+    , m_created(std::move(created))
+    , m_list(APPLICATION->metadataIndex()->get("net.minecraft"))
+    , m_art(new VersionArt(this))
+    , m_versionModel(new QStringListModel(this))
+    , m_loaderModel(new QStringListModel(this))
+{
+    setOptions(CloseOption | DeleteOnClose | AutomaticOption);
+    setDefaultPlacement(Tui::AlignCenter);
+    setWindowTitle(tr("New instance"));
+    setContentsMargins({ 1, 1, 1, 1 });
+
+    const int artRows = std::max(4, static_cast<int>(std::lround(s_artColumns / TerminalImage::cellAspect())));
+    m_filter = new Tui::ZInputBox(this);
+    m_snapshots = new Tui::ZCheckBox(Tui::withMarkup, tr("<m>S</m>napshots"), this);
+    m_versions = listView(this, m_versionModel, 24, artRows - 2);
+    m_image = new ImageView(this);
+    m_image->setFixedSize(s_artColumns, artRows);
+    m_loaderView = listView(this, m_loaderModel, 24, 7);
+    m_name = new Tui::ZInputBox(this);
+    auto* createButton = new Tui::ZButton(Tui::withMarkup, tr("<m>C</m>reate"), this);
+    createButton->setDefault(true);
+    auto* cancelButton = new Tui::ZButton(Tui::withMarkup, tr("Cancel"), this);
+
+    auto* versionColumn = new Tui::ZVBoxLayout();
+    versionColumn->add(row({ label(this, tr("<m>V</m>ersion"), m_filter), m_filter }));
+    versionColumn->addWidget(m_versions);
+    versionColumn->addWidget(m_snapshots);
+    auto* top = new Tui::ZHBoxLayout();
+    top->setSpacing(2);
+    top->add(versionColumn);
+    top->addWidget(m_image);
+    auto* layout = new Tui::ZVBoxLayout();
+    layout->setSpacing(1);
+    layout->add(top);
+    layout->add(row({ label(this, tr("<m>L</m>oader"), m_loaderView), m_loaderView }));
+    layout->add(row({ label(this, tr("<m>N</m>ame"), m_name), m_name }));
+    auto* buttons = row({ createButton, cancelButton });
+    layout->add(buttons);
+    setLayout(layout);
+
+    connect(m_filter, &Tui::ZInputBox::textChanged, this, &CreateDialog::refilter);
+    connect(m_snapshots, &Tui::ZCheckBox::stateChanged, this, &CreateDialog::refilter);
+    connect(m_versions->selectionModel(), &QItemSelectionModel::currentChanged, this, &CreateDialog::versionChanged);
+    connect(m_loaderView->selectionModel(), &QItemSelectionModel::currentChanged, this, &CreateDialog::suggestName);
+    connect(m_art, &VersionArt::loaded, this, &CreateDialog::versionChanged);
+    connect(createButton, &Tui::ZButton::clicked, this, &CreateDialog::create);
+    // lists keep Enter for themselves, so it creates from there too
+    connect(m_versions, &Tui::ZListView::enterPressed, this, &CreateDialog::create);
+    connect(m_loaderView, &Tui::ZListView::enterPressed, this, &CreateDialog::create);
+    connect(cancelButton, &Tui::ZButton::clicked, this, &CreateDialog::reject);
+
+    m_versionModel->setStringList({ tr("Loading versions…") });
+    MetaVersions::load(m_list, this, [this](const QString& error) {
+        if (!error.isEmpty()) {
+            m_versionModel->setStringList({ tr("Couldn't load the versions:"), error });
+            return;
+        }
+        refilter();
+    });
+    m_versions->setFocus();
+}
+
+Meta::Version::Ptr CreateDialog::selectedVersion() const
+{
+    const int row = m_versions->currentIndex().row();
+    return row >= 0 && row < static_cast<int>(m_shown.size()) ? m_shown[row] : nullptr;
+}
+
+std::optional<ModLoaderType> CreateDialog::selectedLoader() const
+{
+    const int row = m_loaderView->currentIndex().row();
+    return row >= 0 && row < static_cast<int>(m_loaders.size()) ? m_loaders[row] : std::nullopt;
+}
+
+void CreateDialog::refilter()
+{
+    const auto keep = selectedVersion();
+    const bool snapshots = m_snapshots->checkState() == Qt::Checked;
+    QStringList entries;
+    m_shown.clear();
+    for (const auto& version : m_list->versions()) {
+        const bool release = version->type() == "release";
+        if ((release || snapshots) && version->descriptor().contains(m_filter->text(), Qt::CaseInsensitive)) {
+            m_shown.push_back(version);
+            entries << (release ? version->descriptor() : QString("%1  (%2)").arg(version->descriptor(), version->type()));
+        }
+    }
+    m_versionModel->setStringList(entries);
+    const auto it = std::ranges::find(m_shown, keep);
+    m_versions->setCurrentIndex(m_versionModel->index(it == m_shown.end() ? 0 : static_cast<int>(it - m_shown.begin())));
+    versionChanged();
+}
+
+void CreateDialog::versionChanged()
+{
+    const auto version = selectedVersion();
+    const auto keep = selectedLoader();
+    m_loaders = { std::nullopt };
+    QStringList entries{ tr("None (vanilla)") };
+    if (version) {
+        for (const auto loader : MetaVersions::loadersFor(version->descriptor())) {
+            m_loaders.emplace_back(loader);
+            entries << loader.displayName();
+        }
+    }
+    if (entries != m_loaderModel->stringList()) {
+        m_loaderModel->setStringList(entries);
+        const auto it = std::ranges::find(m_loaders, keep);
+        m_loaderView->setCurrentIndex(m_loaderModel->index(it == m_loaders.end() ? 0 : static_cast<int>(it - m_loaders.begin())));
+    }
+    suggestName();
+
+    const QString name = version ? version->descriptor() : QString();
+    const auto* image = version ? m_art->image(name) : nullptr;
+    if (!m_artIds.contains(name)) {
+        m_artIds.insert(name, static_cast<std::uint32_t>(m_artIds.size() + 1));
+    }
+    m_image->setImage(image, m_artIds.value(name), !version || m_art->missing(name) ? tr("No picture") : tr("Loading picture…"));
+}
+
+void CreateDialog::suggestName()
+{
+    const auto version = selectedVersion();
+    const auto loader = selectedLoader();
+    const QString suggestion = !version ? QString() : loader ? QString("%1 %2").arg(version->descriptor(), loader->displayName()) : version->descriptor();
+    // only replace the name if the user didn't type one
+    if (m_name->text().isEmpty() || m_name->text() == m_suggested) {
+        m_name->setText(suggestion);
+    }
+    m_suggested = suggestion;
+}
+
+void CreateDialog::create()
+{
+    const auto version = selectedVersion();
+    const auto loader = selectedLoader();
+    const QString name = m_name->text().trimmed();
+    if (!version || name.isEmpty()) {
+        return;
+    }
+    auto* root = parentWidget();
+    auto start = [root, name, created = m_created](InstanceTask* task) {
+        task->setName(name);
+        auto* wrapped = APPLICATION->instances()->wrapInstanceTask(task);
+        LogView::runInDialog(root, tr("Creating %1").arg(name), wrapped, [created, name](bool ok) {
+            if (ok) {
+                created(name);
+            }
+        });
+    };
+    if (!loader) {
+        start(new VanillaCreationTask(version));
+        close();
+        return;
+    }
+    const QString uid = *loader->componentId();
+    auto list = APPLICATION->metadataIndex()->get(uid);
+    setEnabled(false);
+    MetaVersions::load(list, this, [this, list, version, uid, start, loaderName = loader->displayName()](const QString& error) {
+        setEnabled(true);
+        const auto loaderVersion = error.isEmpty() ? MetaVersions::pickLoaderVersion(list, version->descriptor()) : nullptr;
+        if (!loaderVersion) {
+            setWindowTitle(error.isEmpty() ? tr("There is no %1 for Minecraft %2").arg(loaderName, version->descriptor()) : error);
+            return;
+        }
+        start(new VanillaCreationTask(version, uid, loaderVersion));
+        close();
+    });
+}
