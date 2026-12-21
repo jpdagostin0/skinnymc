@@ -33,6 +33,15 @@ bool IconList::handle(const Event& event)
     return moveCursor(event, m_current, static_cast<int>(m_items.size()), visibleCount());
 }
 
+namespace {
+/// One terminal line: FTXUI's text() breaks at newlines, which would push the entry into the next one's rows.
+std::string oneLine(std::string s)
+{
+    std::ranges::replace_if(s, [](char c) { return c == '\n' || c == '\r' || c == '\t'; }, ' ');
+    return s;
+}
+}  // namespace
+
 Element IconList::render(bool focused, const std::string& emptyText)
 {
     if (m_items.empty()) {
@@ -48,7 +57,7 @@ Element IconList::render(bool focused, const std::string& emptyText)
         if (item.checked) {
             name = (*item.checked ? "[x] " : "[ ] ") + name;
         }
-        auto words = vbox({ text(name) | bold, text(item.detail) | (selected ? nothing : color(Color::GrayLight)), text("") }) | xflex |
+        auto words = vbox({ text(oneLine(name)) | bold, text(oneLine(item.detail)) | (selected ? nothing : color(Color::GrayLight)), text("") }) | xflex |
                      highlight(selected, focused);
         // asking for a picture starts loading it, so only when they are shown
         const Picture* picture = item.icon && imagesEnabled() ? item.icon() : nullptr;

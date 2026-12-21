@@ -165,7 +165,13 @@ Element VersionPicker::OnRender()
         body = text(" Loading versions…") | dim | flex;
     } else {
         const auto shown = shownVersions();
-        const int height = std::max(1, m_versionBox.y_max - m_versionBox.y_min + 1);
+        // the list's height is known only after it has been drawn once: until then draw it whole (the frame clips
+        // it) and draw again right away with the real height
+        const bool measured = m_versionBox.y_max > m_versionBox.y_min;
+        if (!measured) {
+            App::get().post([] { App::get().redraw(); });
+        }
+        const int height = measured ? m_versionBox.y_max - m_versionBox.y_min + 1 : static_cast<int>(shown.size());
         const int top = std::clamp(m_version - height / 2, 0, std::max(0, static_cast<int>(shown.size()) - height));
         Elements versions;
         for (int i = top; i < static_cast<int>(shown.size()) && i < top + height; ++i) {

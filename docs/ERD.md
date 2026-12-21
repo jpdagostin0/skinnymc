@@ -115,7 +115,7 @@ wrong, report it; the integrator changes it for everybody. Each header documents
 
 - Unit tests with doctest per module (`ctest`). Network tests are tagged `[net]` and may hit the real services.
 - End to end: `build/skinnymc -d <scratch data dir> --launch <id>` must reach "Setting user:" in the log.
-  Run the game ONLY without a display: `env -u DISPLAY -u WAYLAND_DISPLAY` (it then fails after start-up,
+  Run the game ONLY without a display: `env -u DISPLAY WAYLAND_DISPLAY=skinny-none` (unsetting WAYLAND_DISPLAY is not enough: GLFW falls back to wayland-0; it then fails after start-up,
   which is fine). Never open windows on the user's desktop.
 - The TUI: detached tmux with a fresh `-L` socket, `TERM=xterm-256color`, rendered with `scripts/tmuxshot.py`.
 - A copy of a real data dir for tests: `/home/jp/.cache/slimtest-create` (copy it; don't modify the original).

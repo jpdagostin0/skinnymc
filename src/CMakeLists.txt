@@ -23,7 +23,7 @@ set(SKINNY_JARS ${CMAKE_JAVA_TARGET_OUTPUT_DIR}/NewLaunch.jar ${CMAKE_JAVA_TARGE
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedFiles.cpp
     COMMAND ${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedFiles.cpp
-            "-DFILES=NewLaunch.jar=${CMAKE_JAVA_TARGET_OUTPUT_DIR}/NewLaunch.jar\\;NewLaunchLegacy.jar=${CMAKE_JAVA_TARGET_OUTPUT_DIR}/NewLaunchLegacy.jar\\;JavaCheck.jar=${CMAKE_JAVA_TARGET_OUTPUT_DIR}/JavaCheck.jar"
+            "-DFILES=NewLaunch.jar=${CMAKE_JAVA_TARGET_OUTPUT_DIR}/NewLaunch.jar$<SEMICOLON>NewLaunchLegacy.jar=${CMAKE_JAVA_TARGET_OUTPUT_DIR}/NewLaunchLegacy.jar$<SEMICOLON>JavaCheck.jar=${CMAKE_JAVA_TARGET_OUTPUT_DIR}/JavaCheck.jar"
             -P ${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake
     DEPENDS ${SKINNY_JARS} NewLaunch NewLaunchLegacy JavaCheck ${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake
     VERBATIM)
