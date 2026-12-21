@@ -282,3 +282,185 @@ version = 'v1'
 addonId = 'P7dR8mSH'
 type = 'REQUIRED')");
 }
+
+namespace {
+
+std::optional<content::FileVersion> newestFor(const std::string& slug, const std::string& minecraft, core::Job& job)
+{
+    auto list = content::versions(content::Provider::Modrinth, slug, content::Kind::Mod, minecraft, { "fabric" }, job);
+    REQUIRE(list);
+    if (list->empty()) {
+        return std::nullopt;
+    }
+    return list->front();
+}
+
+}  // namespace
+
+TEST_CASE("content: Modrinth search and versions [net]")
+{
+    core::Job job;
+    content::SearchQuery query{ .provider = content::Provider::Modrinth, .kind = content::Kind::Mod, .text = "sodium",
+                                .minecraftVersion = "1.21.4", .loaders = { "fabric" }, .offset = 0, .limit = 10 };
+    const auto results = content::search(query, job);
+    REQUIRE(results);
+    const auto sodium = std::ranges::find_if(*results, [](const content::Project& p) { return p.slug == "sodium"; });
+    REQUIRE(sodium != results->end());
+    CHECK(sodium->name == "Sodium");
+    CHECK(sodium->id == "AANobbMI");
+    CHECK(sodium->iconUrl.starts_with("https://"));
+    CHECK(sodium->downloads > 1000000);
+
+    const auto list = content::versions(content::Provider::Modrinth, "AANobbMI", content::Kind::Mod, "1.21.4", { "fabric" }, job);
+    REQUIRE(list);
+    REQUIRE(list->size() >= 2);
+    for (std::size_t i = 0; i < list->size(); ++i) {
+        const auto& version = (*list)[i];
+        CHECK(std::ranges::find(version.minecraftVersions, "1.21.4") != version.minecraftVersions.end());
+        CHECK(std::ranges::find(version.loaders, "fabric") != version.loaders.end());
+        CHECK(!version.sha512.empty());
+        if (i > 0) {
+            CHECK((*list)[i - 1].date >= version.date);
+        }
+    }
+
+    const auto byId = content::files(content::Provider::Modrinth, { { "AANobbMI", (*list)[1].id }, { "AANobbMI", (*list)[0].id } }, job);
+    REQUIRE(byId);
+    REQUIRE(byId->size() == 2);
+    CHECK((*byId)[0].id == (*list)[1].id);  // in the order asked for
+
+    const auto project = content::project(content::Provider::Modrinth, "sodium", job);
+    REQUIRE(project);
+    CHECK(project->id == "AANobbMI");
+
+    content::SearchQuery packs{ .provider = content::Provider::Modrinth, .kind = content::Kind::ShaderPack, .text = "complementary",
+                                .minecraftVersion = "", .loaders = {}, .offset = 0, .limit = 5 };
+    const auto shaders = content::search(packs, job);
+    REQUIRE(shaders);
+    CHECK_FALSE(shaders->empty());
+}
+
+TEST_CASE("content: install from Modrinth with dependencies [net]")
+{
+    ScratchInstance scratch("install");
+    REQUIRE(core::fs::writeAtomic(scratch.dir / "mmc-pack.json", R"({"components":[{"uid":"net.minecraft","version":"1.21.4"},
+        {"uid":"net.fabricmc.fabric-loader","version":"0.16.10"}],"formatVersion":1})"));
+    core::Job job;
+    const auto sodiumList = content::versions(content::Provider::Modrinth, "AANobbMI", content::Kind::Mod, "1.21.4", { "fabric" }, job);
+    REQUIRE(sodiumList);
+    REQUIRE(sodiumList->size() >= 2);
+    const auto sodium = content::project(content::Provider::Modrinth, "AANobbMI", job).value();
+
+    // an older file first, then the newest replaces it
+    REQUIRE(content::install(*scratch.instance, sodium, content::Kind::Mod, job, sodiumList->back()));
+    const auto mods = content::folder(*scratch.instance, content::Kind::Mod);
+    CHECK(fs::exists(mods / sodiumList->back().fileName));
+    const auto status = content::install(*scratch.instance, sodium, content::Kind::Mod, job, sodiumList->front());
+    REQUIRE_MESSAGE(status, (status ? "" : status.error()));
+    CHECK(fs::exists(mods / sodiumList->front().fileName));
+    if (sodiumList->front().fileName != sodiumList->back().fileName) {
+        CHECK_FALSE(fs::exists(mods / sodiumList->back().fileName));
+    }
+    const auto sodiumMeta = content::packwiz::find(mods, "sodium");
+    REQUIRE(sodiumMeta);
+    CHECK(sodiumMeta->filename == sodiumList->front().fileName);
+    CHECK(sodiumMeta->fileId == sodiumList->front().id);
+    CHECK(sodiumMeta->hashFormat == "sha512");
+    CHECK(sodiumMeta->side == "client");
+    CHECK(sodiumMeta->mode == "url");
+    CHECK(sodiumMeta->releaseType == "Release");
+
+    // Mod Menu needs Fabric API and Placeholder API
+    const auto modMenu = content::project(content::Provider::Modrinth, "modmenu", job).value();
+    const auto modMenuVersion = newestFor("modmenu", "1.21.4", job);
+    REQUIRE(modMenuVersion);
+    const auto installed = content::install(*scratch.instance, modMenu, content::Kind::Mod, job, modMenuVersion);
+    REQUIRE_MESSAGE(installed, (installed ? "" : installed.error()));
+    const auto fabricApi = content::packwiz::findByProject(mods, "modrinth", "P7dR8mSH");
+    REQUIRE(fabricApi);
+    CHECK(std::ranges::find(fabricApi->mcVersions, "1.21.4") != fabricApi->mcVersions.end());
+    CHECK(content::packwiz::findByProject(mods, "modrinth", "eXts2L7r"));
+
+    const auto list = content::scan(*scratch.instance, content::Kind::Mod);
+    REQUIRE(list);
+    CHECK(list->size() == 4);
+    for (const auto& mod : *list) {
+        CHECK(mod.platform.has_value());
+        CHECK_FALSE(mod.version.empty());
+    }
+    const auto scanned = std::ranges::find_if(*list, [](const content::LocalResource& r) { return r.modId == "sodium"; });
+    REQUIRE(scanned != list->end());
+    CHECK(scanned->name == "Sodium");
+    CHECK(scanned->platform->slug == "sodium");
+    CHECK(content::iconData(*scanned).has_value());
+
+    // a second install of Mod Menu doesn't fetch the dependencies again
+    REQUIRE(content::install(*scratch.instance, modMenu, content::Kind::Mod, job, modMenuVersion));
+    CHECK(content::scan(*scratch.instance, content::Kind::Mod)->size() == 4);
+
+    REQUIRE(content::remove(*scratch.instance, *scanned));
+    CHECK_FALSE(content::packwiz::find(mods, "sodium"));
+}
+
+TEST_CASE("content: CurseForge [net]")
+{
+    REQUIRE(content::curseForgeAvailable());
+    core::Job job;
+    content::SearchQuery query{ .provider = content::Provider::CurseForge, .kind = content::Kind::Mod, .text = "jei",
+                                .minecraftVersion = "1.20.1", .loaders = { "forge" }, .offset = 0, .limit = 10 };
+    const auto results = content::search(query, job);
+    REQUIRE_MESSAGE(results, (results ? "" : results.error()));
+    const auto jei = std::ranges::find_if(*results, [](const content::Project& p) { return p.slug == "jei"; });
+    REQUIRE(jei != results->end());
+    CHECK(jei->id == "238222");
+    CHECK(jei->iconUrl.starts_with("https://"));
+
+    const auto list = content::versions(content::Provider::CurseForge, "238222", content::Kind::Mod, "1.20.1", { "forge" }, job);
+    REQUIRE(list);
+    REQUIRE(list->size() >= 2);
+    CHECK(std::ranges::find((*list)[0].loaders, "forge") != (*list)[0].loaders.end());
+    CHECK((*list)[0].date >= (*list)[1].date);
+    CHECK_FALSE((*list)[0].sha1.empty());
+
+    const auto byId = content::files(content::Provider::CurseForge, { { "238222", (*list)[1].id }, { "238222", (*list)[0].id } }, job);
+    REQUIRE(byId);
+    REQUIRE(byId->size() == 2);
+    CHECK((*byId)[0].id == (*list)[1].id);
+
+    content::SearchQuery packs{ .provider = content::Provider::CurseForge, .kind = content::Kind::ResourcePack, .text = "faithful",
+                                .minecraftVersion = "", .loaders = {}, .offset = 0, .limit = 5 };
+    const auto resourcePacks = content::search(packs, job);
+    REQUIRE(resourcePacks);
+    CHECK_FALSE(resourcePacks->empty());
+}
+
+TEST_CASE("content: .pw.toml written by Prism round-trips byte for byte")
+{
+    const auto file = s_testdata / "content" / "sodium.pw.toml";
+    const auto entry = content::packwiz::read(file);
+    REQUIRE(entry);
+    CHECK(entry->versionNumber == "mc1.21.4-0.6.13-fabric");
+    CHECK(content::packwiz::serialize(*entry) == core::fs::readText(file).value());
+}
+
+TEST_CASE("content: scan a real instance")
+{
+    const fs::path original = "/home/jp/.cache/slimtest-create/instances/1.21.4 Fabric";
+    std::error_code error;
+    if (!fs::exists(original / "minecraft" / "mods", error)) {
+        return;
+    }
+    ScratchInstance scratch("real");
+    fs::copy(original / "minecraft" / "mods", scratch.dir / "minecraft" / "mods", fs::copy_options::recursive | fs::copy_options::create_hard_links);
+    const auto list = content::scan(*scratch.instance, content::Kind::Mod);
+    REQUIRE(list);
+    REQUIRE(list->size() == 1);
+    const auto& sodium = list->front();
+    CHECK(sodium.name == "Sodium");
+    CHECK(sodium.modId == "sodium");
+    CHECK(sodium.version == "0.6.13+mc1.21.4");
+    CHECK(sodium.platform->versionId == "c3YkZvne");
+    const auto icon = content::iconData(sodium);
+    REQUIRE(icon);
+    CHECK(icon->starts_with("\x89PNG"));
+}
