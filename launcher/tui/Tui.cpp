@@ -8,10 +8,13 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 #include <QTimer>
 
 #include <algorithm>
 #include <deque>
+#include <iostream>
+#include <tuple>
 
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/event.hpp>
@@ -26,7 +29,9 @@
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/auth/AccountList.h"
+#include "tui/CreateInstanceView.h"
 #include "tui/HeadlessLaunch.h"
+#include "tui/TerminalImage.h"
 
 using namespace ftxui;
 
@@ -130,6 +135,11 @@ struct Tui::State {
 
     QHash<QString, Log> logs;
     QHash<QString, HeadlessLaunch*> launches;
+
+    CreateInstanceView* create = nullptr;
+    // what is drawn with the kitty graphics protocol: image id, cell box, terminal size
+    std::optional<std::tuple<std::uint32_t, int, int, int, int, int, int>> placed;
+    QSet<std::uint32_t> transmitted;
 
     ftxui::Component root;
 
@@ -344,12 +354,13 @@ struct Tui::State {
         const QString id = selectedId();
         Element detail;
         if (id.isEmpty()) {
-            detail = text(QObject::tr("No instances. Create one in the GUI first.").toStdString()) | dim | center;
+            detail = text(QObject::tr("No instances yet. Press c to create one, or import a modpack with skinnymc --import <file>.").toStdString()) |
+                     dim | center;
         } else {
             const auto& row = rows[selected];
             detail = vbox({ text(row.name) | bold, text(row.info) | dim, renderStatus(id), separator(), renderLogLines(id, s_previewLines) | flex });
         }
-        const std::string keys = QObject::tr("Enter launch · l log · k kill · a next account · n new account · q quit").toStdString();
+        const std::string keys = QObject::tr("Enter launch · c new instance · l log · k kill · a next account · n new account · q quit").toStdString();
         return vbox({
             header(QObject::tr("%n instance(s)", nullptr, static_cast<int>(rows.size())).toStdString()),
             hbox({ menu | vscroll_indicator | frame | size(WIDTH, LESS_THAN, 40), separator(), detail | flex }) | border | flex,
@@ -380,6 +391,9 @@ struct Tui::State {
 
     bool onEvent(const Event& event)
     {
+        if (*create->shown()) {
+            return create->onEvent(event);
+        }
         if (askName) {
             if (event == Event::Escape) {
                 askName = false;
@@ -413,6 +427,10 @@ struct Tui::State {
         }
         if (event == Event::Character('n')) {
             askForName({});
+            return true;
+        }
+        if (event == Event::Character('c')) {
+            create->open();
             return true;
         }
         if (view == 0) {
@@ -483,7 +501,58 @@ struct Tui::State {
                           text(QObject::tr("Minecraft is still running. Kill it and quit? [y/N]").toStdString()));
         });
 
-        root = CatchEvent(views | Modal(nameModal, &askName) | Modal(quitModal, &askQuit), [this](const Event& event) { return onEvent(event); });
+        create = new CreateInstanceView([this] { redraw(); }, [this](const QString& text) { message = text.toStdString(); }, q);
+        QObject::connect(create, &CreateInstanceView::created, q, [this](const QString& name) {
+            refreshInstances();
+            for (std::size_t i = 0; i < rows.size(); ++i) {
+                if (QString::fromStdString(rows[i].name) == name) {
+                    selected = static_cast<int>(i);
+                }
+            }
+            redraw();
+        });
+
+        root = CatchEvent(views | Modal(nameModal, &askName) | Modal(quitModal, &askQuit) | Modal(create->component(), create->shown()),
+                          [this](const Event& event) { return onEvent(event); });
+    }
+
+    /// Draws (or removes) the kitty-protocol picture after FTXUI has drawn the frame.
+    void syncImages(bool exiting = false)
+    {
+        std::optional<CreateInstanceView::Art> art;
+        if (!exiting) {
+            art = create->kittyArt();
+        }
+        decltype(placed) wanted;
+        if (art && art->box.x_max > art->box.x_min) {
+            const auto size = Terminal::Size();
+            wanted = std::make_tuple(art->id, art->box.x_min, art->box.y_min, art->box.x_max - art->box.x_min + 1,
+                                     art->box.y_max - art->box.y_min + 1, size.dimx, size.dimy);
+        }
+        if (wanted == placed) {
+            if (exiting && !transmitted.isEmpty()) {
+                std::cout << TerminalImage::kittyFree() << std::flush;
+                transmitted.clear();
+            }
+            return;
+        }
+        std::string out;
+        if (placed) {
+            out += TerminalImage::kittyRemovePlacements();
+        }
+        if (wanted) {
+            const auto [id, x, y, columns, rows, dimx, dimy] = *wanted;
+            if (!transmitted.contains(id)) {
+                out += TerminalImage::kittyTransmit(id, *art->image);
+                transmitted.insert(id);
+            }
+            out += TerminalImage::kittyPlace(id, x, y, columns, rows);
+        }
+        if (exiting && !transmitted.isEmpty()) {
+            out += TerminalImage::kittyFree();
+        }
+        placed = wanted;
+        std::cout << out << std::flush;
     }
 };
 
@@ -513,6 +582,7 @@ void Tui::start()
             return;
         }
         state->loop->RunOnce();
+        state->syncImages(state->loop->HasQuitted());
         if (state->loop->HasQuitted()) {
             state->timer.stop();
             state->loop.reset();  // restores the terminal

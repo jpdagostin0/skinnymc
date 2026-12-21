@@ -33,15 +33,20 @@ cmake --build build
 ```
 
 Dependencies: Qt 6.8+ (Core, Concurrent, Network),
-libarchive, tomlplusplus, zlib, extra-cmake-modules, FTXUI (fetched at configure time if not installed), and a JDK 17 for the bundled Java
+libarchive, tomlplusplus, zlib, extra-cmake-modules, FTXUI and stb (both fetched at configure time if not installed), and a JDK 17 for the bundled Java
 helpers. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
 `-DJava_JAVAC_EXECUTABLE=/path/to/jdk17/bin/javac` if needed.
 
 ## Usage
 
 `skinnymc` lists your instances. Enter launches the selected instance and shows its download
-progress and game log; `l` opens the log, `k` kills the game, `a` switches to the next account,
-`n` adds an offline account and `q` quits.
+progress and game log; `c` creates an instance, `l` opens the log, `k` kills the game, `a` switches
+to the next account, `n` adds an offline account and `q` quits.
+
+Creating an instance: pick a Minecraft version (type to filter, Tab shows snapshots), a mod loader
+(its newest compatible version is used) and a name. The version picker shows each version's key art:
+as a real picture in terminals with the kitty graphics protocol (kitty, Ghostty, WezTerm), otherwise
+drawn with coloured blocks. `SKINNYMC_IMAGES=0` or `=kitty` overrides the detection.
 
 Without the interface:
 

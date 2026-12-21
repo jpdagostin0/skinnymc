@@ -12,6 +12,7 @@
       "name": "libarchive",
       "default-features": false
     },
+    "stb",
     "tomlplusplus",
     "zlib"
   ]

@@ -528,10 +528,16 @@ SET(LAUNCHER_SOURCES
     # terminal interface
     tui/Cli.cpp
     tui/Cli.h
+    tui/CreateInstanceView.cpp
+    tui/CreateInstanceView.h
     tui/HeadlessLaunch.cpp
     tui/HeadlessLaunch.h
+    tui/TerminalImage.cpp
+    tui/TerminalImage.h
     tui/Tui.cpp
     tui/Tui.h
+    tui/VersionArt.cpp
+    tui/VersionArt.h
 )
 
 if (APPLE)
@@ -571,6 +577,7 @@ endif()
 # Add executable
 add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(Launcher_logic SYSTEM PRIVATE ${STB_INCLUDE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 
 if(${Launcher_USE_PCH})

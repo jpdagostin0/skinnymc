@@ -3,6 +3,7 @@
   stdenv,
   cmake,
   ftxui,
+  stb,
   jdk17,
   kdePackages,
   libnbtplusplus,
@@ -74,6 +75,7 @@ stdenv.mkDerivation {
   buildInputs = [
     kdePackages.qtbase
     ftxui
+    stb
     libarchive
     tomlplusplus
     zlib

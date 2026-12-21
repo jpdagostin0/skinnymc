@@ -355,6 +355,19 @@ if(NOT ftxui_FOUND)
     FetchContent_MakeAvailable(ftxui)
 endif()
 
+# stb_image decodes the version pictures in the terminal interface. Use a system copy if there is one.
+find_path(STB_INCLUDE_DIR stb_image.h PATH_SUFFIXES stb)
+if(NOT STB_INCLUDE_DIR)
+    include(FetchContent)
+    FetchContent_Declare(stb
+        GIT_REPOSITORY https://github.com/nothings/stb.git
+        GIT_TAG 21866938dc8288aec83f31bb02e655a0d3847cd7
+        SOURCE_SUBDIR none
+    )
+    FetchContent_MakeAvailable(stb)
+    set(STB_INCLUDE_DIR "${stb_SOURCE_DIR}" CACHE PATH "Directory containing stb_image.h" FORCE)
+endif()
+
 
 include(ECMQtDeclareLoggingCategory)
 
