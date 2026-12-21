@@ -1,11 +1,12 @@
 #!/bin/sh
-# Build SkinnyMC as one fully static executable (musl libc, static Qt, OpenSSL, libarchive, ...): it runs on any
-# x86_64 Linux without installing anything.
+# Build SkinnyMC as one fully static executable (musl libc; curl, wolfSSL and every other library linked in): it
+# runs on any x86_64 Linux without installing anything but Java.
 #
 #   scripts/build-musl.sh        -> prints the path of the finished skinnymc
 #
 # Outside Alpine Linux it sets up an Alpine root in $SKINNYMC_MUSL_DIR (default ~/.cache/skinnymc-musl) and runs
 # itself there with bubblewrap (bwrap); no root rights needed. Inside Alpine (a container, CI) it builds directly.
+# Extra CMake arguments can be passed in $SKINNYMC_CMAKE_ARGS (e.g. FETCHCONTENT_SOURCE_DIR_* for offline builds).
 set -eu
 
 ALPINE_VERSION=3.23.8
@@ -30,24 +31,20 @@ if [ ! -f /etc/alpine-release ]; then
         --ro-bind /etc/resolv.conf /etc/resolv.conf \
         --bind "$source_dir" /src --bind "$work/home" /work \
         --setenv HOME /work --setenv PATH /usr/sbin:/usr/bin:/sbin:/bin \
+        --setenv SKINNYMC_CMAKE_ARGS "${SKINNYMC_CMAKE_ARGS:-}" \
         /bin/sh /src/scripts/build-musl.sh
     echo "Static SkinnyMC: $work/home/build/skinnymc"
     exit 0
 fi
 
-apk add --no-cache \
-    build-base linux-headers cmake samurai meson pkgconf perl python3 git curl openjdk17-jdk extra-cmake-modules \
-    zlib-dev zlib-static openssl-dev openssl-libs-static libarchive-dev libarchive-static \
-    zstd-static xz-static lz4-static bzip2-static acl-static expat-static tomlplusplus-dev
-
-qt="$HOME/qt-static"
-[ -d "$qt" ] || QT_OPENSSL=linked "$source_dir/scripts/build-static-qt.sh" "$qt"
+apk add --no-cache build-base linux-headers cmake samurai perl git openjdk17-jdk
 
 jdk=/usr/lib/jvm/java-17-openjdk/bin
+# shellcheck disable=SC2086 # SKINNYMC_CMAKE_ARGS is a list of arguments
 cmake -S "$source_dir" -B "$HOME/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DLauncher_STATIC_BUILD=ON \
-    -DCMAKE_PREFIX_PATH="$qt" -DOPENSSL_USE_STATIC_LIBS=ON \
-    -DJava_JAVAC_EXECUTABLE="$jdk/javac" -DJava_JAVA_EXECUTABLE="$jdk/java" -DJava_JAR_EXECUTABLE="$jdk/jar"
+    -DJava_JAVAC_EXECUTABLE="$jdk/javac" -DJava_JAVA_EXECUTABLE="$jdk/java" -DJava_JAR_EXECUTABLE="$jdk/jar" \
+    ${SKINNYMC_CMAKE_ARGS:-}
 cmake --build "$HOME/build"
 strip "$HOME/build/skinnymc"
-file "$HOME/build/skinnymc"
+ls -l "$HOME/build/skinnymc"

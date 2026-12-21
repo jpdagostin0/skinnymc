@@ -40,5 +40,3 @@ set(LEGACY_SRC
 
 add_jar(NewLaunch ${SRC})
 add_jar(NewLaunchLegacy ${LEGACY_SRC} INCLUDE_JARS NewLaunch)
-install_jar(NewLaunch "${JARS_DEST_DIR}")
-install_jar(NewLaunchLegacy "${JARS_DEST_DIR}")

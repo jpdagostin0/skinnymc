@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+namespace core::build {
+
+inline constexpr const char* name = "SkinnyMC";
+inline constexpr const char* binaryName = "skinnymc";
+inline constexpr const char* version = "@Launcher_VERSION_NAME@";
+inline constexpr const char* gitCommit = "@Launcher_GIT_COMMIT@";
+inline constexpr const char* metaUrl = "@Launcher_META_URL@";  ///< ends with "/"
+inline constexpr const char* curseForgeApiKey = "@Launcher_CURSEFORGE_API_KEY@";  ///< may be empty
+inline constexpr const char* userAgent = "SkinnyMC/@Launcher_VERSION_NAME@";
+
+}  // namespace core::build
