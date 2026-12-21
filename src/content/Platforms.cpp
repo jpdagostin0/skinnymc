@@ -12,6 +12,10 @@ core::Result<std::vector<FileVersion>> versions(Provider, const std::string&, Ki
 {
     return core::fail("Not implemented yet.");
 }
+core::Result<std::vector<FileVersion>> files(Provider, const std::vector<std::pair<std::string, std::string>>&, core::Job&)
+{
+    return core::fail("Not implemented yet.");
+}
 core::Status install(const instances::Instance&, const Project&, Kind, core::Job&, std::optional<FileVersion>) { return core::fail("Not implemented yet."); }
 
 }  // namespace content

@@ -70,6 +70,11 @@ core::Result<std::vector<FileVersion>> versions(Provider provider, const std::st
                                                 const std::string& minecraftVersion, const std::vector<std::string>& loaders,
                                                 core::Job& job);
 
+/// Specific files by (projectId, fileId) pairs, in that order (CurseForge: one POST /v1/mods/files; Modrinth:
+/// GET /v2/versions?ids=...); missing ones are left out. For modpack manifests.
+core::Result<std::vector<FileVersion>> files(Provider provider, const std::vector<std::pair<std::string, std::string>>& projectAndFileIds,
+                                             core::Job& job);
+
 /// Installs \a version (default: the newest compatible release, else beta, else alpha) of \a project into the
 /// instance's folder for \a kind, replacing an older file of the same project, writes the .pw.toml metadata
 /// (Prism's format) and, for mods, installs required dependencies that aren't there yet (recursively, unless

@@ -38,7 +38,6 @@ read-only reference until the rewrite replaces it, then it is deleted.
 |---|---|---|
 | curl | 8.24.0 | HTTP(S) |
 | wolfSSL | 5.9.6 | TLS for curl; SHA-1/256/512 (wolfCrypt) |
-| zlib | 1.4 | curl content decoding, gzip |
 | miniz | 3.1.2 | zip read/write (jars, mrpack, instance zips) |
 | nlohmann/json | 3.12.0 | JSON |
 | toml++ | 3.5.1 | packwiz / mods.toml / .pw.toml |
@@ -59,17 +58,21 @@ and EMBEDDED in the executable (`src/core/Embedded.h`); they are written to `<da
     src/net/                  Http (curl + wolfSSL)
     src/meta/                 Prism meta client, PackProfile (mmc-pack.json), component resolution, LaunchProfile,
                               game file downloads (libraries, assets, natives, client jar)
+    src/instances/            Instance (settings with Prism's overrides), InstanceList, groups, creation
     src/game/                 Java (find, check, download), Accounts, Launch (script, process, log levels)
-    src/instances/            Instance, InstanceList, groups, creation, import (mrpack, CF zip, Prism zip, packwiz)
     src/content/              local resources (scan, metadata, icons, enable/disable/delete), Modrinth + CurseForge
-                              (search, versions, install with dependencies, .pw.toml)
+                              (search, versions, install with dependencies, .pw.toml), Import (mrpack, CF zip,
+                              Prism zip, packwiz)
     src/tui/                  FTXUI screens, images (kitty / half blocks), image cache, version key art
     src/cli/                  headless launch / import
-    tests/                    doctest unit tests (one file per module, test data in tests/testdata)
+    tests/                    doctest unit tests: <module>_test.cpp (picked up automatically), data in tests/testdata;
+                              tests/qt-reference/ = the old Qt tests, reference only
 
-Every module is a static library target (`skinny_core`, `skinny_net`, `skinny_meta`, `skinny_game`,
-`skinny_instances`, `skinny_content`, `skinny_tui`, `skinny_cli`) linked into `skinnymc`.
-Dependencies point down only: core ← net ← meta ← game/instances/content ← cli/tui.
+Every module is a static library target (`skinny_core`, `skinny_net`, `skinny_meta`, `skinny_instances`,
+`skinny_game`, `skinny_content`, `skinny_cli`, `skinny_tui`) built from every `.cpp`/`.h` in its directory (no
+CMake edit to add a file) and linked into `skinnymc`. Dependencies point down only:
+core ← net ← meta ← instances ← game, content ← cli, tui. Import (modpacks) lives in content because CurseForge
+packs need its API.
 
 ## Conventions (fixed; not up for local reinterpretation)
 
