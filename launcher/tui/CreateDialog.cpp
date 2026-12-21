@@ -17,11 +17,17 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "meta/Index.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "tui/LogView.h"
 #include "tui/MetaVersions.h"
 #include "tui/TerminalImage.h"
 #include "tui/VersionArt.h"
+#include "tui/Widgets.h"
+
+using Widgets::label;
+using Widgets::row;
 
 namespace {
 
@@ -35,37 +41,21 @@ Tui::ZListView* listView(Tui::ZWidget* parent, QStringListModel* model, int widt
     return view;
 }
 
-Tui::ZHBoxLayout* row(std::initializer_list<Tui::ZWidget*> widgets)
-{
-    auto* layout = new Tui::ZHBoxLayout();
-    layout->setSpacing(1);
-    for (auto* widget : widgets) {
-        layout->addWidget(widget);
-    }
-    return layout;
-}
-
-Tui::ZLabel* label(Tui::ZWidget* parent, const QString& markup, Tui::ZWidget* buddy)
-{
-    auto* label = new Tui::ZLabel(Tui::withMarkup, markup, parent);
-    label->setBuddy(buddy);
-    return label;
-}
-
 }  // namespace
 
-CreateDialog::CreateDialog(Tui::ZWidget* parent, std::function<void(const QString&)> created)
+CreateDialog::CreateDialog(Tui::ZWidget* parent, std::function<void(const QString&)> done, MinecraftInstance* instance)
     : Tui::ZDialog(parent)
-    , m_created(std::move(created))
+    , m_done(std::move(done))
+    , m_instance(instance)
     , m_list(APPLICATION->metadataIndex()->get("net.minecraft"))
     , m_art(new VersionArt(this))
     , m_versionModel(new QStringListModel(this))
     , m_loaderModel(new QStringListModel(this))
 {
-    setOptions(CloseOption | DeleteOnClose | AutomaticOption);
-    setDefaultPlacement(Tui::AlignCenter);
-    setWindowTitle(tr("New instance"));
-    setContentsMargins({ 1, 1, 1, 1 });
+    Widgets::setupDialog(this, instance ? tr("Version of %1").arg(instance->name()) : tr("New instance"));
+    if (instance) {
+        instance->getPackProfile()->reload(Net::Mode::Offline);
+    }
 
     const int artRows = std::max(4, static_cast<int>(std::lround(s_artColumns / TerminalImage::cellAspect())));
     m_filter = new Tui::ZInputBox(this);
@@ -75,7 +65,7 @@ CreateDialog::CreateDialog(Tui::ZWidget* parent, std::function<void(const QStrin
     m_image->setFixedSize(s_artColumns, artRows);
     m_loaderView = listView(this, m_loaderModel, 24, 7);
     m_name = new Tui::ZInputBox(this);
-    auto* createButton = new Tui::ZButton(Tui::withMarkup, tr("<m>C</m>reate"), this);
+    auto* createButton = new Tui::ZButton(Tui::withMarkup, instance ? tr("<m>A</m>pply") : tr("<m>C</m>reate"), this);
     createButton->setDefault(true);
     auto* cancelButton = new Tui::ZButton(Tui::withMarkup, tr("Cancel"), this);
 
@@ -91,7 +81,11 @@ CreateDialog::CreateDialog(Tui::ZWidget* parent, std::function<void(const QStrin
     layout->setSpacing(1);
     layout->add(top);
     layout->add(row({ label(this, tr("<m>L</m>oader"), m_loaderView), m_loaderView }));
-    layout->add(row({ label(this, tr("<m>N</m>ame"), m_name), m_name }));
+    auto* nameLabel = label(this, tr("<m>N</m>ame"), m_name);
+    layout->add(row({ nameLabel, m_name }));
+    // changing an instance's version keeps its name
+    nameLabel->setVisible(!instance);
+    m_name->setVisible(!instance);
     auto* buttons = row({ createButton, cancelButton });
     layout->add(buttons);
     setLayout(layout);
@@ -114,6 +108,9 @@ CreateDialog::CreateDialog(Tui::ZWidget* parent, std::function<void(const QStrin
             return;
         }
         refilter();
+        if (m_instance) {
+            selectCurrent();
+        }
     });
     m_versions->setFocus();
 }
@@ -176,6 +173,54 @@ void CreateDialog::versionChanged()
     m_image->setImage(image, m_artIds.value(name), !version || m_art->missing(name) ? tr("No picture") : tr("Loading picture…"));
 }
 
+void CreateDialog::selectCurrent()
+{
+    auto* profile = m_instance->getPackProfile();
+    const QString minecraft = profile->getComponentVersion("net.minecraft");
+    if (auto version = m_list->getVersion(minecraft); version && version->type() != "release") {
+        m_snapshots->setCheckState(Qt::Checked);
+    }
+    if (const auto it = std::ranges::find_if(m_shown, [&](const auto& v) { return v->descriptor() == minecraft; }); it != m_shown.end()) {
+        m_versions->setCurrentIndex(m_versionModel->index(static_cast<int>(it - m_shown.begin())));
+    }
+    for (std::size_t i = 1; i < m_loaders.size(); ++i) {
+        if (profile->getComponent(*m_loaders[i]->componentId())) {
+            m_loaderView->setCurrentIndex(m_loaderModel->index(static_cast<int>(i)));
+        }
+    }
+}
+
+void CreateDialog::finish(const Meta::Version::Ptr& version, const QString& loaderUid, const Meta::Version::Ptr& loaderVersion)
+{
+    if (m_instance) {
+        auto* profile = m_instance->getPackProfile();
+        profile->setComponentVersion("net.minecraft", version->descriptor(), true);
+        for (const auto loader : ModLoaderType::all()) {
+            if (const auto uid = loader.componentId(); uid && *uid != loaderUid && profile->getComponent(*uid)) {
+                profile->remove(*uid);
+            }
+        }
+        if (loaderVersion) {
+            profile->setComponentVersion(loaderUid, loaderVersion->descriptor());
+        }
+        profile->resolve(Net::Mode::Online);
+        profile->saveNow();
+        m_done(m_instance->name());
+        close();
+        return;
+    }
+    const QString name = m_name->text().trimmed();
+    auto* task = loaderVersion ? new VanillaCreationTask(version, loaderUid, loaderVersion) : new VanillaCreationTask(version);
+    task->setName(name);
+    LogView::runInDialog(parentWidget(), tr("Creating %1").arg(name), APPLICATION->instances()->wrapInstanceTask(task),
+                         [done = m_done, name](bool ok) {
+                             if (ok) {
+                                 done(name);
+                             }
+                         });
+    close();
+}
+
 void CreateDialog::suggestName()
 {
     const auto version = selectedVersion();
@@ -192,36 +237,23 @@ void CreateDialog::create()
 {
     const auto version = selectedVersion();
     const auto loader = selectedLoader();
-    const QString name = m_name->text().trimmed();
-    if (!version || name.isEmpty()) {
+    if (!version || (!m_instance && m_name->text().trimmed().isEmpty())) {
         return;
     }
-    auto* root = parentWidget();
-    auto start = [root, name, created = m_created](InstanceTask* task) {
-        task->setName(name);
-        auto* wrapped = APPLICATION->instances()->wrapInstanceTask(task);
-        LogView::runInDialog(root, tr("Creating %1").arg(name), wrapped, [created, name](bool ok) {
-            if (ok) {
-                created(name);
-            }
-        });
-    };
     if (!loader) {
-        start(new VanillaCreationTask(version));
-        close();
+        finish(version, {}, nullptr);
         return;
     }
     const QString uid = *loader->componentId();
     auto list = APPLICATION->metadataIndex()->get(uid);
     setEnabled(false);
-    MetaVersions::load(list, this, [this, list, version, uid, start, loaderName = loader->displayName()](const QString& error) {
+    MetaVersions::load(list, this, [this, list, version, uid, loaderName = loader->displayName()](const QString& error) {
         setEnabled(true);
         const auto loaderVersion = error.isEmpty() ? MetaVersions::pickLoaderVersion(list, version->descriptor()) : nullptr;
         if (!loaderVersion) {
             setWindowTitle(error.isEmpty() ? tr("There is no %1 for Minecraft %2").arg(loaderName, version->descriptor()) : error);
             return;
         }
-        start(new VanillaCreationTask(version, uid, loaderVersion));
-        close();
+        finish(version, uid, loaderVersion);
     });
 }

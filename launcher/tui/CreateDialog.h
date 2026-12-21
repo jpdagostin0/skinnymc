@@ -20,21 +20,27 @@ class ImageView;
 class QStringListModel;
 class VersionArt;
 
-/// "New instance": a Minecraft version (with its key art), a mod loader and a name.
+class MinecraftInstance;
+
+/// "New instance": a Minecraft version (with its key art), a mod loader and a name. With an instance, it changes
+/// that instance's Minecraft version and loader instead.
 class CreateDialog : public Tui::ZDialog {
    public:
-    /// \a created gets the new instance's name once it is created.
-    CreateDialog(Tui::ZWidget* parent, std::function<void(const QString& name)> created);
+    /// \a done gets the instance's name once it is created or changed.
+    CreateDialog(Tui::ZWidget* parent, std::function<void(const QString& name)> done, MinecraftInstance* instance = nullptr);
 
    private:
     void refilter();
     void versionChanged();
     void suggestName();
     void create();
+    void selectCurrent();
+    void finish(const Meta::Version::Ptr& version, const QString& loaderUid, const Meta::Version::Ptr& loaderVersion);
     Meta::Version::Ptr selectedVersion() const;
     std::optional<ModLoaderType> selectedLoader() const;
 
-    std::function<void(const QString&)> m_created;
+    std::function<void(const QString&)> m_done;
+    MinecraftInstance* m_instance;
     Meta::VersionList::Ptr m_list;
     std::vector<Meta::Version::Ptr> m_shown;
     std::vector<std::optional<ModLoaderType>> m_loaders;

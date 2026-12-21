@@ -35,7 +35,9 @@
 #include "minecraft/auth/AccountList.h"
 #include "tui/CreateDialog.h"
 #include "tui/HeadlessLaunch.h"
+#include "tui/InstanceDialog.h"
 #include "tui/LogView.h"
+#include "tui/Widgets.h"
 
 namespace {
 
@@ -139,38 +141,6 @@ Tui::ZPalette theme()
     return palette;
 }
 
-/// A dialog with the widget made by \a content and OK / Cancel; OK passes that widget to \a accepted.
-void dialog(Tui::ZWidget* parent,
-            const QString& title,
-            const std::function<Tui::ZWidget*(Tui::ZDialog*)>& content,
-            std::function<void(Tui::ZWidget*)> accepted)
-{
-    auto* dialog = new Tui::ZDialog(parent);
-    dialog->setOptions(Tui::ZWindow::CloseOption | Tui::ZWindow::DeleteOnClose | Tui::ZWindow::AutomaticOption);
-    dialog->setDefaultPlacement(Tui::AlignCenter);
-    dialog->setWindowTitle(title);
-    dialog->setContentsMargins({ 1, 1, 1, 1 });
-    auto* ok = new Tui::ZButton(QObject::tr("OK"), dialog);
-    ok->setDefault(true);
-    auto* cancel = new Tui::ZButton(QObject::tr("Cancel"), dialog);
-    auto* buttons = new Tui::ZHBoxLayout();
-    buttons->addStretch();
-    buttons->addWidget(ok);
-    buttons->addWidget(cancel);
-    auto* layout = new Tui::ZVBoxLayout();
-    layout->setSpacing(1);
-    auto* widget = content(dialog);
-    layout->addWidget(widget);
-    layout->add(buttons);
-    dialog->setLayout(layout);
-    (widget->focusPolicy() == Tui::NoFocus ? static_cast<Tui::ZWidget*>(ok) : widget)->setFocus();
-    QObject::connect(ok, &Tui::ZButton::clicked, dialog, [dialog, widget, accepted = std::move(accepted)] {
-        accepted(widget);
-        dialog->close();
-    });
-    QObject::connect(cancel, &Tui::ZButton::clicked, dialog, &Tui::ZDialog::reject);
-}
-
 class Root : public Tui::ZRoot {
    public:
     ~Root() override { qDeleteAll(m_launches); }
@@ -220,6 +190,7 @@ void Root::terminalChanged()
     menu->setItems({
         { tr("<m>I</m>nstance"), "", {}, { { tr("<m>L</m>aunch"), "Enter", "Launch", {} },
                                             { tr("<m>N</m>ew…"), "Ctrl-N", "New", {} },
+                                            { tr("<m>E</m>dit (mods, settings)…"), "Ctrl-E", "Edit", {} },
                                             { tr("<m>K</m>ill"), "Ctrl-K", "Kill", {} },
                                             { tr("Full <m>l</m>og"), "Ctrl-L", "Log", {} },
                                             {},
@@ -270,6 +241,11 @@ void Root::terminalChanged()
             }
         });
     });
+    command("Edit", "e", [this] {
+        if (auto* instance = APPLICATION->instances()->getInstanceById(selectedId())) {
+            new InstanceDialog(this, instance, [this] { refreshInstances(); });
+        }
+    });
     command("Kill", "k", [this] {
         if (auto* launch = m_launches.value(selectedId())) {
             launch->kill();
@@ -299,9 +275,8 @@ void Root::terminalChanged()
     connect(m_list, &Tui::ZListView::enterPressed, this, [this] { launch(selectedId()); });
     connect(m_list->selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { showSelected(); });
     auto* instances = APPLICATION->instances();
-    for (auto signal : { &QAbstractItemModel::rowsInserted, &QAbstractItemModel::rowsRemoved }) {
-        connect(instances, signal, this, [this] { refreshInstances(); });
-    }
+    connect(instances, &QAbstractItemModel::rowsInserted, this, [this] { refreshInstances(); });
+    connect(instances, &QAbstractItemModel::rowsRemoved, this, [this] { refreshInstances(); });
     connect(instances, &QAbstractItemModel::dataChanged, this, [this] { refreshInstances(); });
     connect(instances, &QAbstractItemModel::modelReset, this, [this] { refreshInstances(); });
     connect(APPLICATION->accounts(), &AccountList::listChanged, this, [this] { refreshAccount(); });
@@ -374,7 +349,7 @@ void Root::showSelected()
 
 void Root::askForAccount(const QString& launchAfter)
 {
-    dialog(this, tr("New offline account"), [](Tui::ZDialog* d) { return new Tui::ZInputBox(d); }, [this, launchAfter](Tui::ZWidget* input) {
+    Widgets::dialog(this, tr("New offline account"), [](Tui::ZDialog* d) { return new Tui::ZInputBox(d); }, [this, launchAfter](Tui::ZWidget* input) {
         const QString name = static_cast<Tui::ZInputBox*>(input)->text().trimmed();
         if (name.isEmpty()) {
             return;
@@ -448,8 +423,7 @@ void Root::quit()
         killAndQuit();
         return;
     }
-    dialog(this, tr("Quit"), [](Tui::ZDialog* d) { return new Tui::ZLabel(tr("Minecraft is still running. Kill it and quit?"), d); },
-           [killAndQuit](Tui::ZWidget*) { killAndQuit(); });
+    Widgets::confirm(this, tr("Quit"), tr("Minecraft is still running. Kill it and quit?"), killAndQuit);
 }
 
 }  // namespace

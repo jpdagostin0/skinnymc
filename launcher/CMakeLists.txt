@@ -44,6 +44,10 @@ set(CORE_SOURCES
     InstanceImportTask.h
     InstanceImportTask.cpp
 
+    # Resource downloading task
+    ResourceDownloadTask.h
+    ResourceDownloadTask.cpp
+
     # Use tracking separate from memory management
     Usable.h
 
@@ -266,6 +270,8 @@ set(MINECRAFT_SOURCES
     minecraft/mod/tasks/LocalModParseTask.cpp
     minecraft/mod/tasks/LocalResourceUpdateTask.h
     minecraft/mod/tasks/LocalResourceUpdateTask.cpp
+    minecraft/mod/tasks/GetModDependenciesTask.h
+    minecraft/mod/tasks/GetModDependenciesTask.cpp
     minecraft/mod/tasks/LocalDataPackParseTask.h
     minecraft/mod/tasks/LocalDataPackParseTask.cpp
     minecraft/mod/tasks/LocalShaderPackParseTask.h
@@ -530,6 +536,10 @@ SET(LAUNCHER_SOURCES
     tui/CreateDialog.h
     tui/HeadlessLaunch.cpp
     tui/HeadlessLaunch.h
+    tui/InstanceDialog.cpp
+    tui/InstanceDialog.h
+    tui/InstallDialog.cpp
+    tui/InstallDialog.h
     tui/LogView.cpp
     tui/LogView.h
     tui/MetaVersions.cpp
@@ -540,6 +550,8 @@ SET(LAUNCHER_SOURCES
     tui/TerminalUi.h
     tui/VersionArt.cpp
     tui/VersionArt.h
+    tui/Widgets.cpp
+    tui/Widgets.h
 )
 
 if (APPLE)
