@@ -61,6 +61,7 @@ class VersionPicker : public View {
     int m_focus = 0;  ///< 0 versions, 1 loaders, 2 name, 3 button
     std::string m_name;
     bool m_nameEdited = false;
+    int m_nameCursor = 0;
     ftxui::Component m_nameInput;
     ftxui::Box m_versionBox;
 };

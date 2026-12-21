@@ -30,6 +30,7 @@ VersionPicker::VersionPicker(std::string title, bool withName, Choice current, s
     InputOption option;
     option.multiline = false;
     option.on_change = [this] { m_nameEdited = true; };
+    option.cursor_position = &m_nameCursor;
     m_nameInput = Input(&m_name, option);
     Add(m_nameInput);
 }
@@ -142,6 +143,7 @@ void VersionPicker::updateName()
     }
     const auto loader = currentLoader();
     m_name = currentVersion() + (loader.empty() ? "" : " " + loaderName(loader));
+    m_nameCursor = static_cast<int>(m_name.size());
 }
 
 void VersionPicker::submit()
