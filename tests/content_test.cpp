@@ -427,6 +427,18 @@ TEST_CASE("content: CurseForge [net]")
     REQUIRE(byId->size() == 2);
     CHECK((*byId)[0].id == (*list)[1].id);
 
+    ScratchInstance scratch("curseforge");
+    const auto installed = content::install(*scratch.instance, *jei, content::Kind::Mod, job, list->front());
+    REQUIRE_MESSAGE(installed, (installed ? "" : installed.error()));
+    const auto mods = content::folder(*scratch.instance, content::Kind::Mod);
+    const auto meta = content::packwiz::find(mods, "jei");
+    REQUIRE(meta);
+    CHECK(meta->mode == "metadata:curseforge");
+    CHECK(meta->projectId == "238222");
+    CHECK(meta->fileId == list->front().id);
+    CHECK(meta->hashFormat == "sha1");
+    CHECK(core::fs::readText(mods / ".index" / "jei.pw.toml").value().find("project-id = 238222") != std::string::npos);
+
     content::SearchQuery packs{ .provider = content::Provider::CurseForge, .kind = content::Kind::ResourcePack, .text = "faithful",
                                 .minecraftVersion = "", .loaders = {}, .offset = 0, .limit = 5 };
     const auto resourcePacks = content::search(packs, job);
