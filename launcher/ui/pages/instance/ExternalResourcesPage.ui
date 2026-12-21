@@ -213,17 +213,6 @@
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionExportMetadata">
-   <property name="enabled">
-    <bool>false</bool>
-   </property>
-   <property name="text">
-    <string>Export List</string>
-   </property>
-   <property name="toolTip">
-    <string>Export resource's metadata to text.</string>
-   </property>
-  </action>
   <action name="actionChangeVersion">
    <property name="enabled">
     <bool>false</bool>

@@ -190,13 +190,6 @@ void MinecraftInstance::loadSpecificSettings()
     m_settings->registerSetting("UseAccountForInstance", false);
     m_settings->registerSetting("InstanceAccountId", "");
 
-    m_settings->registerSetting("ExportName", "");
-    m_settings->registerSetting("ExportVersion", "1.0.0");
-    m_settings->registerSetting("ExportSummary", "");
-    m_settings->registerSetting("ExportAuthor", "");
-    m_settings->registerSetting("ExportOptionalFiles", true);
-    m_settings->registerSetting("ExportRecommendedRAM");
-
     auto dataPacksEnabled = m_settings->registerSetting("GlobalDataPacksEnabled", false);
     auto dataPacksPath = m_settings->registerSetting("GlobalDataPacksPath", "");
 

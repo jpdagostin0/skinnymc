@@ -86,10 +86,34 @@ else()
     if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         add_link_options("$<$<COMPILE_LANGUAGE:C,CXX>:-Wl,--stack,8388608>")
 
-        # -ffunction-sections and -fdata-sections help reduce binary size
         # -mguard=cf enables Control Flow Guard
-        # TODO: Look into -gc-sections to further reduce binary size
-        add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:-ffunction-sections;-fdata-sections;-mguard=cf>")
+        add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:-mguard=cf>")
+    endif()
+
+    # Tree shaking: give every function and object its own section so the linker can drop
+    # everything unreachable, and only record shared libraries that are actually used.
+    add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo,MinSizeRel>,$<COMPILE_LANGUAGE:C,CXX>>:-ffunction-sections;-fdata-sections>")
+    if(APPLE)
+        add_link_options("$<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:LINKER:-dead_strip>")
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+        add_link_options("$<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:LINKER:--gc-sections>")
+    else()
+        add_link_options("$<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:LINKER:--gc-sections;LINKER:--as-needed>")
+    endif()
+endif()
+
+# Link-time optimization lets the compiler inline and drop code across translation units and
+# static libraries (Launcher_logic, FTXUI, nbt++, ...).
+option(Launcher_LTO "Use link-time optimization for release builds" ON)
+if(Launcher_LTO AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT Launcher_IPO_SUPPORTED OUTPUT Launcher_IPO_ERROR LANGUAGES C CXX)
+    if(Launcher_IPO_SUPPORTED)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL ON)
+    else()
+        message(STATUS "LTO not supported: ${Launcher_IPO_ERROR}")
     endif()
 endif()
 

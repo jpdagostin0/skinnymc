@@ -375,7 +375,6 @@ void ExternalResourcesPage::updateActions()
 
     m_ui->actionLockUpdates->setEnabled(hasUpdatesUnlocked);
     m_ui->actionUnlockUpdates->setEnabled(hasUpdatesLocked);
-    m_ui->actionExportMetadata->setEnabled(!m_model->empty());
 }
 
 void ExternalResourcesPage::updateFrame(const QModelIndex& current)

@@ -95,7 +95,6 @@
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
-#include "ui/dialogs/ExportPackDialog.h"
 #include "ui/dialogs/ImportResourceDialog.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -193,11 +192,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         instanceFolderMenu->addAction(ui->actionViewInstanceScreenshotsFolder);
         ui->actionViewSelectedInstFolder->setMenu(instanceFolderMenu);
 
-        auto exportInstanceMenu = new QMenu(this);
-        exportInstanceMenu->addAction(ui->actionExportInstanceZip);
-        exportInstanceMenu->addAction(ui->actionExportInstanceMrPack);
-        exportInstanceMenu->addAction(ui->actionExportInstanceFlamePack);
-        ui->actionExportInstance->setMenu(exportInstanceMenu);
     }
 
     // hide, disable and show stuff
@@ -927,33 +921,10 @@ void MainWindow::on_actionDeleteInstance_triggered()
     selectionBad();
 }
 
-void MainWindow::on_actionExportInstanceZip_triggered()
+void MainWindow::on_actionExportInstance_triggered()
 {
     if (m_selectedInstance) {
         ExportInstanceDialog dlg(m_selectedInstance, this);
-        dlg.exec();
-    }
-}
-
-void MainWindow::on_actionExportInstanceMrPack_triggered()
-{
-    if (m_selectedInstance) {
-        ExportPackDialog dlg(m_selectedInstance, this);
-        dlg.exec();
-    }
-}
-
-void MainWindow::on_actionExportInstanceFlamePack_triggered()
-{
-    if (m_selectedInstance) {
-        if (auto cmp = m_selectedInstance->getPackProfile()->getComponent("net.minecraft");
-            cmp && cmp->getVersionFile() && cmp->getVersionFile()->type == "snapshot") {
-            QMessageBox msgBox(this);
-            msgBox.setText("Snapshots are currently not supported by CurseForge modpacks.");
-            msgBox.exec();
-            return;
-        }
-        ExportPackDialog dlg(m_selectedInstance, this, ModPlatform::ResourceProvider::FLAME);
         dlg.exec();
     }
 }

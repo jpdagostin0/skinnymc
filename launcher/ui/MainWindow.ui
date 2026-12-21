@@ -276,30 +276,6 @@
     <string>Export the selected instance to supported formats.</string>
    </property>
   </action>
-  <action name="actionExportInstanceZip">
-   <property name="iconName" stdset="0">
-    <string notr="true">launcher</string>
-   </property>
-   <property name="text">
-    <string>Prism Launcher (zip)</string>
-   </property>
-  </action>
-  <action name="actionExportInstanceMrPack">
-   <property name="iconName" stdset="0">
-    <string notr="true">modrinth</string>
-   </property>
-   <property name="text">
-    <string>Modrinth (mrpack)</string>
-   </property>
-  </action>
-  <action name="actionExportInstanceFlamePack">
-   <property name="iconName" stdset="0">
-    <string notr="true">flame</string>
-   </property>
-   <property name="text">
-    <string>CurseForge (zip)</string>
-   </property>
-  </action>
   <action name="actionCreateInstanceShortcut">
    <property name="iconName" stdset="0">
     <string notr="true">shortcut</string>
