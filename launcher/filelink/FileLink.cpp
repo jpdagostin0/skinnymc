@@ -27,7 +27,6 @@
 
 #include <iostream>
 
-#include <QAccessible>
 #include <QCommandLineParser>
 
 #include <QDebug>

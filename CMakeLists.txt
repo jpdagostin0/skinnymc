@@ -301,11 +301,13 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Core
             CoreTools
             Network
-            Test
         HINTS
             $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake
             C:/Qt/*/*/lib/cmake
     )
+    if(BUILD_TESTING)
+        find_package(Qt6 REQUIRED COMPONENTS Test)
+    endif()
 else()
     message(FATAL_ERROR "Qt version ${Launcher_QT_VERSION_MAJOR} is not supported")
 endif()

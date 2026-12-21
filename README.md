@@ -51,6 +51,22 @@ Without the interface:
   Optional mods are installed. Files CurseForge won't serve to other launchers are picked up from
   your Downloads folder; if any are missing, the import fails and lists where to get them.
 
+## Static build (no Qt at runtime)
+
+`scripts/build-static-qt.sh` downloads Qt's qtbase source (checksum verified) and builds a static Qt with only
+Core, Network and Concurrent, with unused features off (GUI, D-Bus, ICU, time zones, extra calendars, the
+public-suffix list, …). Then point CMake at it:
+
+```sh
+scripts/build-static-qt.sh                     # installs to ~/.cache/skinnymc-qt/static
+cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+      -DCMAKE_PREFIX_PATH=$HOME/.cache/skinnymc-qt/static
+cmake --build build-static
+```
+
+The result is one ~8.4 MB binary (stripped) that needs no Qt libraries; HTTPS still uses the system's
+libssl. Don't add `-ltcg` to the Qt build: LTO across Qt broke regular-expression matching at runtime.
+
 ## License
 
 GPL-3.0-only, like Prism Launcher. See [LICENSE](LICENSE) and [COPYING.md](COPYING.md) for bundled
