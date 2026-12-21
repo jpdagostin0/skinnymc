@@ -15,6 +15,8 @@
 #include "game/LaunchScript.h"
 #include "game/LogLevel.h"
 #include "game/Natives.h"
+#include "game/Yggdrasil.h"
+#include "game/Accounts.h"
 #include "net/Http.h"
 
 namespace fs = std::filesystem;
@@ -278,4 +280,41 @@ TEST_CASE("game: log levels")
     CHECK(game::classifyLine(line, true, Level::Info) == Level::Error);
     CHECK(game::levelFromName("warn") == Level::Warning);
     CHECK(game::levelFromName("FATAL") == Level::Fatal);
+}
+
+TEST_CASE("game: authlib-injector API locations resolve like URLs")
+{
+    using game::yggdrasil::resolveUrl;
+    CHECK(resolveUrl("https://ely.by", "https://account.ely.by/api/authlib-injector") == "https://account.ely.by/api/authlib-injector");
+    CHECK(resolveUrl("https://authserver.ely.by/x/y", "/api/authlib-injector") == "https://authserver.ely.by/api/authlib-injector");
+    CHECK(resolveUrl("https://drasl.example.com", "authlib-injector") == "https://drasl.example.com/authlib-injector");
+    CHECK(resolveUrl("https://a.example/b/c", "d") == "https://a.example/b/d");
+    CHECK(resolveUrl("https://a.example/b", "//c.example/d") == "https://c.example/d");
+}
+
+TEST_CASE("game: Ely.by login and Loki [net]")
+{
+    const auto root = game::accounts::apiRoot("ely.by");
+    REQUIRE_MESSAGE(root, root.error());
+    CHECK(*root == game::accounts::s_elyBy);
+    // Ely.by's own discovery header leads to the same API
+    const auto found = game::accounts::apiRoot("https://authserver.ely.by");
+    REQUIRE_MESSAGE(found, found.error());
+    CHECK(*found == "https://authserver.ely.by/api/authlib-injector");
+
+    // a wrong password is refused by the server with its own message, not a transport error
+    const auto login = game::yggdrasil::authenticate(*root, "skinnymc-test-nobody", "wrong", "0123456789abcdef0123456789abcdef", nullptr);
+    REQUIRE_FALSE(login);
+    MESSAGE("Ely.by says: " << login.error());
+    CHECK(login.error().find("answered") == std::string::npos);
+
+    const auto metadata = game::yggdrasil::metadata(*root, nullptr);
+    REQUIRE_MESSAGE(metadata, metadata.error());
+    CHECK(metadata->size() > 100);
+
+    core::Job job;
+    const auto jar = game::yggdrasil::lokiJar(job);
+    REQUIRE_MESSAGE(jar, jar.error());
+    CHECK(jar->filename().string().starts_with("Loki-"));
+    CHECK(fs::file_size(*jar) > 100000);
 }

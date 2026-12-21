@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,7 @@ struct Response {
     std::string etag;
     std::string lastModified;
     std::string effectiveUrl;  ///< after redirects
+    std::map<std::string, std::string> headers;  ///< of the last response, names in lowercase
 };
 
 /// Blocking request (redirects followed, retried on network errors up to NetworkRetryLimit times, timeouts from

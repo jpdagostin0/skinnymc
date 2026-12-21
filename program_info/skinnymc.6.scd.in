@@ -12,7 +12,8 @@ skinnymc - a terminal launcher and instance manager for Minecraft
 
 SkinnyMC is a small terminal launcher for Minecraft. It manages instances (Minecraft with Forge,
 NeoForge, Fabric, Quilt or LiteLoader), installs mods, resource packs and shader packs from Modrinth
-and CurseForge, imports modpacks and plays with offline accounts. Run without options, it opens an
+and CurseForge, imports modpacks and plays with offline accounts or accounts on Ely.by and other
+authlib-injector servers (through the Loki agent). Run without options, it opens an
 interface listing your instances. Its data is compatible with Prism Launcher's.
 
 SkinnyMC is a fork of Prism Launcher and is not affiliated with or endorsed by it.
@@ -31,7 +32,7 @@ SkinnyMC is a fork of Prism Launcher and is not affiliated with or endorsed by i
 	option are imported too.
 
 *-a, --profile*=NAME
-	Use the offline account NAME (with --launch).
+	Use the account NAME (with --launch). Accounts are added in the interface (F10, u).
 
 *-o, --offline*=NAME
 	Play as NAME (with --launch).

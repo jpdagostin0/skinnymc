@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "net/Http.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
@@ -102,9 +104,15 @@ std::size_t readHeader(char* data, std::size_t size, std::size_t count, void* ou
     if (line.starts_with("HTTP/")) {
         response->etag.clear();
         response->lastModified.clear();
+        response->headers.clear();
     }
     take("etag:", response->etag);
     take("last-modified:", response->lastModified);
+    if (const auto colon = line.find(':'); colon != std::string_view::npos && colon > 0) {
+        std::string name(line.substr(0, colon));
+        std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        take(name + ":", response->headers[name]);
+    }
     return size * count;
 }
 

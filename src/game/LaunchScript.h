@@ -35,6 +35,7 @@ struct LaunchContext {
     std::string playerName;
     std::string uuid;  ///< 32 hex digits
     std::string accessToken = "0";
+    std::string userType = "offline";  ///< ${user_type}
 
     std::string serverAddress;  ///< joins this server when set
     int serverPort = 25565;

@@ -1,6 +1,6 @@
 # SkinnyMC without Qt: design
 
-SkinnyMC is a terminal-only Minecraft launcher: offline accounts only, Prism Launcher's instance format. This
+SkinnyMC is a terminal-only Minecraft launcher: offline and authlib-injector (Ely.by, Drasl) accounts, Prism Launcher's instance format. This
 rewrite removes Qt. The program is plain C++23 and builds to one fully static executable (musl, see
 `scripts/build-musl.sh`) that loads nothing at runtime: no shared libraries, no dlopen, no files besides the
 user's data and the system's CA certificates.
@@ -11,7 +11,7 @@ read-only reference until the rewrite replaces it, then it is deleted.
 ## Requirements
 
 1. Data compatibility with Prism Launcher / the Qt SkinnyMC: same data directory layout, `instance.cfg`
-   (QSettings INI), `mmc-pack.json`, `accounts.json` (offline entries), `skinnymc.cfg`, `instgroups.json`,
+   (QSettings INI), `mmc-pack.json`, `accounts.json` (offline entries, Fjord's AuthlibInjector entries), `skinnymc.cfg`, `instgroups.json`,
    Prism's `.index/*.pw.toml` mod metadata, `libraries/`, `assets/`, `meta/`. An existing data dir keeps working.
 2. Instances: list, create (Minecraft version + optional loader: Forge, NeoForge, Fabric, Quilt, LiteLoader),
    rename, copy, delete, change versions/loader, per-instance settings (memory, Java, JVM args, window size).
@@ -23,7 +23,9 @@ read-only reference until the rewrite replaces it, then it is deleted.
    required dependencies for mods), Prism-compatible metadata.
 5. Import: `.mrpack`, CurseForge modpack zip, Prism/MultiMC instance zip, packwiz `pack.toml` URL; local path
    or URL. From the CLI (`-I`, positional args) and the TUI.
-6. Accounts: offline only. Add, remove, pick the active one. Never a Microsoft login.
+6. Accounts: offline, or logged in on an authlib-injector server (Ely.by by default) and played through the
+   Loki agent (from meta.unmojang.org), like Fjord Launcher. Add, remove, pick the active one, log in again.
+   Never a Microsoft login.
 7. Terminal UI (FTXUI): everything above reachable by keyboard; plain single-letter keys shown in a footer;
    the terminal's own colours; pictures (instance key art, mod icons, search logos) through the kitty graphics
    protocol where supported, else half blocks; `SKINNYMC_IMAGES=0|kitty` overrides.

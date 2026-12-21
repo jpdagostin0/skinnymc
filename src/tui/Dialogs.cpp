@@ -12,11 +12,12 @@ namespace {
 
 class PromptView : public ComponentBase {
    public:
-    PromptView(std::string title, std::string label, std::string initial, std::function<void(const std::string&)> accepted)
+    PromptView(std::string title, std::string label, std::string initial, std::function<void(const std::string&)> accepted, bool secret)
         : m_title(std::move(title)), m_label(std::move(label)), m_value(std::move(initial)), m_accepted(std::move(accepted))
     {
         InputOption option;
         option.multiline = false;
+        option.password = secret;
         option.cursor_position = static_cast<int>(m_value.size());
         m_input = Input(&m_value, option);
         Add(m_input);
@@ -99,9 +100,9 @@ class MenuView : public ComponentBase {
 }  // namespace
 
 Component promptView(const std::string& title, const std::string& label, const std::string& initial,
-                     std::function<void(const std::string&)> accepted)
+                     std::function<void(const std::string&)> accepted, bool secret)
 {
-    return Make<PromptView>(title, label, initial, std::move(accepted));
+    return Make<PromptView>(title, label, initial, std::move(accepted), secret);
 }
 
 Component confirmView(const std::string& title, const std::string& question, std::function<void()> confirmed)

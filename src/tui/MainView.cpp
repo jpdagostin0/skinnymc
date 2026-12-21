@@ -60,6 +60,9 @@ void MainView::reload()
         }
         const auto account = game::accounts::active();
         std::string accountName = account ? account->name : "none";
+        if (account && account->type == game::accounts::AccountType::Yggdrasil) {
+            accountName += " (" + game::accounts::serverName(*account) + ")";
+        }
         App::get().post([weak, rows = std::move(rows), accountName, error = status ? std::string() : status.error()]() mutable {
             if (auto self = std::static_pointer_cast<MainView>(weak.lock())) {
                 self->setRows(std::move(rows));

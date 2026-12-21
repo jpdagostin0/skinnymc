@@ -120,7 +120,7 @@ std::map<std::string, std::string> launchTokens(const meta::LaunchProfile& profi
     tokens["auth_player_name"] = context.playerName;
     tokens["auth_uuid"] = context.uuid;
     tokens["user_properties"] = "{}";
-    tokens["user_type"] = "offline";
+    tokens["user_type"] = context.userType;
     return tokens;
 }
 

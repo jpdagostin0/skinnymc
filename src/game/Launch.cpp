@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "game/Launch.h"
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <csignal>
@@ -20,6 +21,7 @@
 #include "game/JavaCheck.h"
 #include "game/LaunchScript.h"
 #include "game/LogLevel.h"
+#include "game/Yggdrasil.h"
 #include "game/Natives.h"
 #include "meta/LaunchProfile.h"
 
@@ -110,30 +112,59 @@ class ProcessSession final : public GameSession {
 };
 
 /// The player: --offline name, else the named or active account, else Prism's fallback offline name.
-std::pair<std::string, std::string> player(const LaunchOptions& options, core::Job& job)
+core::Result<accounts::Session> player(const LaunchOptions& options, core::Job& job)
 {
     if (!options.offlineName.empty()) {
-        return { options.offlineName, accounts::offlineUuid(options.offlineName) };
+        return accounts::Session{ options.offlineName, accounts::offlineUuid(options.offlineName) };
     }
     if (!options.account.empty()) {
         if (auto all = accounts::load()) {
             for (const auto& account : *all) {
                 if (account.name == options.account || account.uuid == options.account) {
-                    return { account.name, account.uuid };
+                    return accounts::session(account, job);
                 }
             }
         }
         job.warn("There is no account named " + options.account + "; using the active one.");
     }
     if (auto account = accounts::active()) {
-        return { account->name, account->uuid.empty() ? accounts::offlineUuid(account->name) : account->uuid };
+        return accounts::session(*account, job);
     }
     auto name = core::globalConfig().getString("LastOfflinePlayerName");
     if (name.empty()) {
         name = "Player";
     }
     job.warn("There is no account; playing as " + name + ".");
-    return { name, accounts::offlineUuid(name) };
+    return accounts::Session{ name, accounts::offlineUuid(name) };
+}
+
+/// Points the game at the account's server with a Yggdrasil agent, as Fjord does: an authlib-injector or Loki
+/// component the instance has gets the server as its argument; otherwise Loki (which works on every Minecraft
+/// version) is downloaded and added.
+core::Status addYggdrasilAgent(meta::LaunchProfile& profile, const accounts::Session& session, core::Job& job)
+{
+    auto it = std::ranges::find_if(profile.agents, [](const meta::Agent& agent) {
+        return agent.library.name.starts_with("org.unmojang:Loki:") || agent.library.name.starts_with("moe.yushi:authlibinjector:");
+    });
+    if (it == profile.agents.end()) {
+        auto jar = yggdrasil::lokiJar(job);
+        if (!jar) {
+            return core::fail("Couldn't get the Loki agent, which " + session.name + "'s account needs: " + jar.error());
+        }
+        meta::Agent loki;
+        loki.library.name = "org.unmojang:Loki";
+        loki.library.path = *jar;
+        profile.agents.push_back(std::move(loki));
+        it = std::prev(profile.agents.end());
+    }
+    if (it->argument.empty()) {
+        it->argument = session.server;
+    }
+    if (!session.metadata.empty()) {
+        profile.jvmArgs.push_back("-Dauthlibinjector.yggdrasil.prefetched=" + session.metadata);
+    }
+    job.log(core::Level::Launcher, "Logging in through " + session.server + " with " + it->library.path.filename().string());
+    return {};
 }
 
 }  // namespace
@@ -201,7 +232,17 @@ core::Result<std::unique_ptr<GameSession>> launch(instances::Instance& instance,
     context.maximized = instance.setting("LaunchMaximized") == "true";
     context.windowWidth = intSetting(instance, "MinecraftWinWidth", 854);
     context.windowHeight = intSetting(instance, "MinecraftWinHeight", 480);
-    std::tie(context.playerName, context.uuid) = player(options, job);
+    auto session = player(options, job);
+    if (!session) {
+        return core::fail(session.error());
+    }
+    context.playerName = session->name;
+    context.uuid = session->uuid;
+    context.accessToken = session->accessToken;
+    context.userType = session->userType;
+    if (!session->server.empty()) {
+        SKINNY_TRY(addYggdrasilAgent(*profile, *session, job));
+    }
 
     auto server = options.server;
     if (server.empty() && options.world.empty() && instance.setting("JoinServerOnLaunch") == "true") {

@@ -10,12 +10,13 @@ report SkinnyMC problems to them.
 - One executable, written in plain C++ (no Qt). The fully static build loads nothing at runtime: no shared
   libraries, only Java to run the game.
 - Runs in the terminal; there is no GUI.
-- Offline accounts only.
+- Offline accounts, and accounts on Ely.by or any other authlib-injector server (Drasl, ...), played
+  through the [Loki](https://github.com/unmojang/Loki) agent. No Microsoft accounts.
 - Instances with Forge, NeoForge, Fabric, Quilt or LiteLoader through Prism's meta server; mods, resource
   packs and shader packs from Modrinth and CurseForge; Modrinth (`.mrpack`), CurseForge, Prism/MultiMC and
   packwiz modpack import; Java detection and download; the game log.
 - Prism Launcher's data format (instance.cfg, mmc-pack.json, accounts.json, mod metadata), so an existing
-  Prism or SkinnyMC data directory keeps working.
+  Prism, Fjord or SkinnyMC data directory keeps working.
 
 ## Usage
 
@@ -29,6 +30,12 @@ Editing an instance (e) has pages for mods, resource packs, shader packs, settin
 dependencies; F2 switches the site), Enter or Space turns the selected file on or off, Delete removes it.
 Settings has memory, Java (j lists the installed ones), JVM arguments and the window size; g goes back to the
 global value. The version page changes the Minecraft version and mod loader.
+
+Accounts (F10, u): a adds an offline account; y logs in on Ely.by (the default) or another authlib-injector
+server, by its address. The password isn't saved, only the server's token, which is refreshed at each launch;
+if it has expired, select the account and press l to log in again. Such accounts play through Loki, which is
+downloaded from meta.unmojang.org the first time (an instance that has authlib-injector or Loki as a component
+uses that instead).
 
 Instances, mods, resource packs and search results have pictures: an instance shows its Minecraft version's
 key art, a mod the icon in its jar, a resource pack its pack.png and a search result the project's logo. They
