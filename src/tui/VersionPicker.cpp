@@ -173,8 +173,8 @@ Element VersionPicker::OnRender()
         }
         versions.push_back(filler());
         const auto version = currentVersion();
-        const auto art = VersionArt::get().picture(version);
-        const auto note = VersionArt::get().missing(version) ? "no picture" : "…";
+        const auto art = imagesEnabled() ? VersionArt::get().picture(version) : nullptr;
+        const auto note = !imagesEnabled() || VersionArt::get().missing(version) ? "no picture" : "…";
         Elements loaders;
         const auto available = availableLoaders(version);
         for (std::size_t i = 0; i < available.size(); ++i) {

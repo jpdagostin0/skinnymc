@@ -50,7 +50,8 @@ Element IconList::render(bool focused, const std::string& emptyText)
         }
         auto words = vbox({ text(name) | bold, text(item.detail) | (selected ? nothing : color(Color::GrayLight)), text("") }) | xflex |
                      highlight(selected, focused);
-        const Picture* picture = item.icon ? item.icon() : nullptr;
+        // asking for a picture starts loading it, so only when they are shown
+        const Picture* picture = item.icon && imagesEnabled() ? item.icon() : nullptr;
         rows.push_back(hbox({ pictureView(picture, s_iconColumns, s_rowHeight), text(" ") | highlight(selected, focused), words }));
     }
     rows.push_back(filler());
