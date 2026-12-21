@@ -1,0 +1,12 @@
+name = "Optional Pack"
+filename = "optional.zip"
+side = "client"
+
+[option]
+optional = true
+default = false
+
+[download]
+url = "https://example.invalid/optional.zip"
+hash-format = "sha1"
+hash = "0123456789abcdef0123456789abcdef01234567"
