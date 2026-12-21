@@ -70,7 +70,6 @@ class DataPackFolderModel : public ResourceFolderModel {
     [[nodiscard]] Resource* createResource(const QFileInfo& file) override;
     [[nodiscard]] Task* createParseTask(Resource& /*unused*/) override;
 
-    bool supportsImage() const override { return true; }
 
     RESOURCE_HELPERS(DataPack)
 };

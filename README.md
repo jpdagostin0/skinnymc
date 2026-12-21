@@ -7,22 +7,21 @@ problems to them.
 
 ## What's different
 
+- Runs in the terminal; there is no GUI. Only Qt Core, Network and Concurrent are linked.
 - Offline accounts only.
-- A plain instance list with a fixed instance toolbar, the system Qt style and one tinted icon atlas.
-- Instance settings open as a sub-window of the main window.
-- A terminal interface: `skinnymc --tui`.
-- Removed: Microsoft login, skins, news, the updater, themes and cat packs, translations, instance
-  icons and groups, FTB/ATLauncher/Technic, paste upload, profilers, game-time tracking and most
-  launch workarounds.
+- Removed: Microsoft login, skins, news, the updater, themes, translations, instance icons and
+  groups, FTB/ATLauncher/Technic, paste upload, profilers, game-time tracking, shortcuts, the mod
+  updater and browser, pack export, pre-1.6 texture packs and most launch workarounds.
 
-Kept: Fabric, Forge, NeoForge and Quilt; Modrinth and CurseForge mods and modpacks; worlds,
-resource packs and shader packs; Java management; the game console.
+Kept: Fabric, Forge, NeoForge and Quilt; Modrinth and CurseForge modpack import; worlds, mods,
+resource packs and shader packs in instance folders; Java management; the game log.
 
 ## CurseForge
 
-CurseForge requires derivative works to use their own API key, so none is bundled. Get a key at
-<https://console.curseforge.com/> and enter it in Settings > APIs, or configure the build with
-`-DLauncher_CURSEFORGE_API_KEY=<key>`.
+No CurseForge API key is committed. When none is given, configuring the build downloads Prism Launcher's
+`CMakeLists.txt` and takes the key from it (`-DLauncher_FETCH_CURSEFORGE_API_KEY=OFF` turns this off). To use your own
+key from <https://console.curseforge.com/>, configure with `-DLauncher_CURSEFORGE_API_KEY=<key>` or set `FlameKeyOverride`
+in `skinnymc.cfg`. Offline builds (such as Nix's sandbox) get no key and have CurseForge disabled.
 
 ## Building
 
@@ -33,17 +32,24 @@ cmake --build build
 ./build/skinnymc
 ```
 
-Dependencies: Qt 6.8+ (Core, Widgets, Concurrent, Network, Svg),
-libarchive, md4c, tomlplusplus, zlib, extra-cmake-modules, FTXUI (fetched at configure time if not installed), and a JDK 17 for the bundled Java
+Dependencies: Qt 6.8+ (Core, Concurrent, Network),
+libarchive, tomlplusplus, zlib, extra-cmake-modules, FTXUI (fetched at configure time if not installed), and a JDK 17 for the bundled Java
 helpers. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
 `-DJava_JAVAC_EXECUTABLE=/path/to/jdk17/bin/javac` if needed.
 
-## Terminal interface
+## Usage
 
-`skinnymc --tui` lists your instances in the terminal. Enter launches the selected instance and
-shows its download progress and game log; `l` opens the log, `k` kills the game, `a` switches to
-the next account, `n` adds an offline account and `q` quits. It shares the data directory with
-the GUI, so only one of them can run at a time.
+`skinnymc` lists your instances. Enter launches the selected instance and shows its download
+progress and game log; `l` opens the log, `k` kills the game, `a` switches to the next account,
+`n` adds an offline account and `q` quits.
+
+Without the interface:
+
+- `skinnymc --launch <instance> [--offline <name>] [--server <address> | --world <world>]` launches
+  an instance and prints its log; the exit status says whether the launch worked.
+- `skinnymc --import <path or URL>` imports a Modrinth (`.mrpack`), CurseForge or Prism/MultiMC zip.
+  Optional mods are installed. Files CurseForge won't serve to other launchers are picked up from
+  your Downloads folder; if any are missing, the import fails and lists where to get them.
 
 ## License
 

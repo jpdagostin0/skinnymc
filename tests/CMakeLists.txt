@@ -10,7 +10,6 @@ set(TEST_SOURCES
     Library_test.cpp
     ResourceFolderModel_test.cpp
     ResourcePackParse_test.cpp
-    TexturePackParse_test.cpp
     DataPackParse_test.cpp
     ShaderPackParse_test.cpp
     WorldSaveParse_test.cpp
@@ -24,7 +23,6 @@ set(TEST_SOURCES
     ModrinthUrl_test.cpp
     MetaComponentParse_test.cpp
     XmlLogs_test.cpp
-    Markdown_test.cpp
     Commandline_test.cpp
 )
 

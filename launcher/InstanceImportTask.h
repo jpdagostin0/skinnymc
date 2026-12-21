@@ -43,7 +43,7 @@
 class InstanceImportTask : public InstanceTask {
     Q_OBJECT
    public:
-    explicit InstanceImportTask(QUrl sourceUrl, bool trustedSource, QWidget* parent = nullptr, QMap<QString, QString> extraInfo = {});
+    explicit InstanceImportTask(QUrl sourceUrl, bool trustedSource, QMap<QString, QString> extraInfo = {});
     ~InstanceImportTask() override = default;
     bool abort() override;
 
@@ -78,5 +78,4 @@ class InstanceImportTask : public InstanceTask {
     QMap<QString, QString> m_extraInfo;
 
     // FIXME: nuke
-    QWidget* m_parent;
 };

@@ -47,7 +47,17 @@
 
 #include "net/NetJob.h"
 
-#include "ui/dialogs/BlockedModsDialog.h"
+
+/// A file CurseForge won't serve to third-party launchers; it has to be downloaded by hand.
+struct BlockedMod {
+    QString name;
+    QString websiteUrl;
+    QString hash;
+    QString hashType;
+    QString localPath;
+    QString targetFolder;
+    bool disabled = false;
+};
 
 class FlameCreationTask final : public InstanceTask {
     Q_OBJECT
@@ -56,11 +66,10 @@ class FlameCreationTask final : public InstanceTask {
     FlameCreationTask(const QString& stagingPath,
                       bool trustedSource,
                       SettingsObject* globalSettings,
-                      QWidget* parent,
                       QString id,
                       QString versionId,
                       const QString& originalInstanceId = {})
-        : m_parent(parent), m_trustedSource(trustedSource), m_managedId(std::move(id)), m_managedVersionId(std::move(versionId))
+        : m_trustedSource(trustedSource), m_managedId(std::move(id)), m_managedVersionId(std::move(versionId))
     {
         setStagingPath(stagingPath);
         setParentSettings(globalSettings);
@@ -84,13 +93,13 @@ class FlameCreationTask final : public InstanceTask {
    private:
     void setManagedPack(BaseInstance* instance);
 
-    [[nodiscard]] bool promptForUntrustedMods();
+    void warnAboutUntrustedMods();
+    [[nodiscard]] bool findBlockedMods(QList<BlockedMod>& blockedMods) const;
 
     Result<QString> pickLoaderVersion(const Meta::VersionList::Ptr& vlist);
     void continueCreateInstance(const QString& loaderVersion);
 
    private:
-    QWidget* m_parent = nullptr;
     bool m_trustedSource;
 
     shared_qobject_ptr<Flame::FileResolvingTask> m_modIdResolver;

@@ -40,7 +40,6 @@
 #include <QMap>
 #include <QObject>
 #include <QPair>
-#include <QPixmap>
 #include <QString>
 
 #include "AccountData.h"
@@ -121,7 +120,6 @@ class MinecraftAccount : public QObject, public Usable {
         }
     }
 
-    QPixmap getFace(int width = 64, int height = 64) const;
 
     //! Returns the current state of the account
     AccountState accountState() const;

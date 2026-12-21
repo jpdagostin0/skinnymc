@@ -37,7 +37,6 @@
 
 #include "MinecraftAccount.h"
 
-#include <QColor>
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -48,7 +47,6 @@
 
 #include <QDebug>
 
-#include <QPainter>
 
 #include "minecraft/auth/AccountData.h"
 
@@ -90,20 +88,6 @@ AccountState MinecraftAccount::accountState() const
 {
     // Only offline accounts can be used; accounts of other types left over from older data are launched offline too.
     return data.type == AccountType::Offline ? AccountState::Online : AccountState::Offline;
-}
-
-QPixmap MinecraftAccount::getFace(int width, int height) const
-{
-    QPixmap skinTexture;
-    if (!skinTexture.loadFromData(data.minecraftProfile.skin.data, "PNG")) {
-        return QPixmap();
-    }
-    QPixmap skin = QPixmap(8, 8);
-    skin.fill(QColorConstants::Transparent);
-    QPainter painter(&skin);
-    painter.drawPixmap(0, 0, skinTexture.copy(8, 8, 8, 8));
-    painter.drawPixmap(0, 0, skinTexture.copy(40, 8, 8, 8));
-    return skin.scaled(width, height, Qt::KeepAspectRatio);
 }
 
 QString MinecraftAccount::displayName() const

@@ -39,23 +39,16 @@
 
 #include <memory>
 
-#include <QApplication>
-#include <QDateTime>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QFlag>
-#include <QIcon>
+#include <QHash>
 #include <QMutex>
 #include <QUrl>
 
-#include "QObjectPtr.h"
-
 #include "minecraft/auth/MinecraftAccount.h"
 
-class LaunchController;
 class LocalPeer;
-class InstanceWindow;
-class MainWindow;
-class GenericPageProvider;
 class QFile;
 class HttpMetaCache;
 class SettingsObject;
@@ -63,14 +56,7 @@ class InstanceList;
 class AccountList;
 class QNetworkAccessManager;
 class JavaInstallList;
-class ThemeManager;
-class BaseInstance;
-class MinecraftInstance;
-
 class LogModel;
-
-struct MinecraftTarget;
-class MinecraftAccount;
 
 namespace Meta {
 class Index;
@@ -87,7 +73,7 @@ class Index;
 #endif
 #define APPLICATION_DYN (dynamic_cast<Application*>(QCoreApplication::instance()))
 
-class Application : public QApplication {
+class Application : public QCoreApplication {
     Q_OBJECT
    public:
     enum Status : std::uint8_t { StartingUp, Failed, Succeeded, Initialized };
@@ -103,18 +89,11 @@ class Application : public QApplication {
     Application(int& argc, char** argv);
     ~Application() override;
 
-    bool event(QEvent* event) override;
-
     SettingsObject* settings() const { return m_settings.get(); }
-
-    static QIcon logo();
-
-    ThemeManager* themeManager() { return m_themeManager.get(); }
 
     JavaInstallList* javalist();
 
     InstanceList* instances() const { return m_instances.get(); }
-
 
     AccountList* accounts() const { return m_accounts.get(); }
 
@@ -140,7 +119,7 @@ class Application : public QApplication {
     QString getModrinthAPIToken();
     QString getUserAgent();
 
-    /// this is the root of the 'installation'. Used for automatic updates
+    /// this is the root of the 'installation'
     const QString& root() { return m_rootPath; }
 
     /// the data path the application is using
@@ -153,71 +132,25 @@ class Application : public QApplication {
 
     Capabilities capabilities() const { return m_capabilities; }
 
-    /*!
-     * Opens a json file using either a system default editor, or, if not empty, the editor
-     * specified in the settings
-     */
-    bool openJsonEditor(const QString& filename);
-
-    InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
-    MainWindow* showMainWindow(bool minimized = false);
-
-    void ShowGlobalSettings(class QWidget* parent, QString openPage = QString());
-
     static QUrl normalizeImportUrl(const QString& url);
 
-   signals:
-    void globalSettingsAboutToOpen();
-    void globalSettingsApplied();
-
-#ifdef Q_OS_MACOS
-    void clickedOnDock();
-#endif
-
-   public slots:
-    bool launch(MinecraftInstance* instance,
-                LaunchMode mode = LaunchMode::Normal,
-                std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
-                shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
-                const QString& offlineName = QString());
-    bool kill(BaseInstance* instance);
-    static void closeCurrentWindow();
-
-   private slots:
-    void on_windowClose();
-    void messageReceived(const QByteArray& message);
-    void controllerFinished();
-
    private:
-    static bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile);
-    bool createSetupWizard();
     void performMainStartupAction();
 
-    // sets the fatal error message and m_status to Failed.
-    void showFatalErrorMessage(const QString& title, const QString& content);
-
-   private:
-    void addRunningInstance();
-    void subRunningInstance();
-    bool shouldExitNow() const;
+    // prints the error and sets m_status to Failed.
+    void fatalError(const QString& message);
 
    private:
     QHash<QString, int> m_qsaveResources;
     mutable QMutex m_qsaveResourcesMutex;
 
-   private:
     std::unique_ptr<QNetworkAccessManager> m_network;
-
     std::unique_ptr<AccountList> m_accounts;
-
     std::unique_ptr<HttpMetaCache> m_metacache;
     std::unique_ptr<Meta::Index> m_metadataIndex;
-
     std::unique_ptr<SettingsObject> m_settings;
     std::unique_ptr<InstanceList> m_instances;
     std::unique_ptr<JavaInstallList> m_javalist;
-    std::unique_ptr<GenericPageProvider> m_globalSettingsProvider;
-    std::unique_ptr<ThemeManager> m_themeManager;
 
     QString m_rootPath;
     QString m_dataPath;
@@ -225,18 +158,7 @@ class Application : public QApplication {
     Capabilities m_capabilities;
     bool m_portable = false;
 
-#ifdef Q_OS_MACOS
-    Qt::ApplicationState m_prevAppState = Qt::ApplicationInactive;
-#endif
-
-    // main state variables
-    size_t m_openWindows = 0;
-    size_t m_runningInstances = 0;
-
-    // main window, if any
-    MainWindow* m_mainWindow = nullptr;
-
-    // peer launcher instance connector - used to implement single instance launcher and signalling
+    // peer launcher instance connector - used to keep one launcher per data directory
     LocalPeer* m_peerInstance = nullptr;
 
    public:
@@ -244,13 +166,9 @@ class Application : public QApplication {
     QString m_serverToJoin;
     QString m_worldToJoin;
     QString m_profileToUse;
-    bool m_launchOffline = false;
     QString m_offlineName;
     bool m_liveCheck = false;
     QList<QUrl> m_urlsToImport;
-    QString m_instanceIdToShowWindowOf;
-    bool m_showMainWindow = false;
-    bool m_tui = false;
     std::unique_ptr<QFile> logFile;
     std::unique_ptr<LogModel> logModel;
 

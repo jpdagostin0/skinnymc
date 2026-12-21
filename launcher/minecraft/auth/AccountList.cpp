@@ -39,7 +39,6 @@
 #include <QDir>
 #include <QFile>
 #include <QIODevice>
-#include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -51,7 +50,6 @@
 
 #include <FileSystem.h>
 #include <QSaveFile>
-#include "ui/Icons.h"
 
 enum AccountListVersion { MojangMSA = 3 };
 
@@ -273,24 +271,6 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
     MinecraftAccountPtr account = at(index.row());
 
     switch (role) {
-        case Qt::SizeHintRole:
-            if (index.column() == ProfileNameColumn) {
-                return QSize(0, 30);
-            }
-
-            return QVariant();
-        case Qt::DecorationRole:
-            if (index.column() == ProfileNameColumn) {
-                auto face = account->getFace(24, 24);
-
-                if (!face.isNull()) {
-                    return face;
-                } else {
-                    return Icons::get("noaccount").pixmap(24, 24);
-                }
-            }
-
-            return QVariant();
         case Qt::DisplayRole:
             switch (index.column()) {
                 case ProfileNameColumn:

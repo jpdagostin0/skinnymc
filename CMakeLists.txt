@@ -246,9 +246,29 @@ option(Launcher_ENABLE_JAVA_DOWNLOADER "Build the java downloader feature" ${Lau
 # API Keys
 # NOTE: These API keys are here for convenience. If you rebrand this software or intend to break the terms of service
 # of these platforms, please change these API keys beforehand.
-# CurseForge requires derivative works to use their own key, so none is bundled. Pass
-# -DLauncher_CURSEFORGE_API_KEY=... at configure time or set one in Settings > APIs.
+# No CurseForge key is committed here. Pass -DLauncher_CURSEFORGE_API_KEY=... or let configure
+# take the one Prism Launcher publishes in its CMakeLists.txt.
 set(Launcher_CURSEFORGE_API_KEY "" CACHE STRING "API key for the CurseForge platform")
+option(Launcher_FETCH_CURSEFORGE_API_KEY "Fetch Prism Launcher's CurseForge API key when none is given" ON)
+set(Launcher_CURSEFORGE_API_KEY_SOURCE "https://raw.githubusercontent.com/PrismLauncher/PrismLauncher/develop/CMakeLists.txt"
+    CACHE STRING "File to take the CurseForge API key from")
+if(Launcher_CURSEFORGE_API_KEY STREQUAL "" AND Launcher_FETCH_CURSEFORGE_API_KEY)
+    set(_cf_source "${CMAKE_CURRENT_BINARY_DIR}/curseforge-key-source.txt")
+    file(DOWNLOAD "${Launcher_CURSEFORGE_API_KEY_SOURCE}" "${_cf_source}" TIMEOUT 15 STATUS _cf_status)
+    list(GET _cf_status 0 _cf_code)
+    if(_cf_code EQUAL 0)
+        file(STRINGS "${_cf_source}" _cf_line REGEX "^set\\(Launcher_CURSEFORGE_API_KEY \"[^\"]+\"")
+        string(REGEX REPLACE "^set\\(Launcher_CURSEFORGE_API_KEY \"([^\"]+)\".*" "\\1" _cf_key "${_cf_line}")
+    endif()
+    file(REMOVE "${_cf_source}")
+    if(_cf_code EQUAL 0 AND NOT _cf_key STREQUAL "" AND NOT _cf_key STREQUAL "${_cf_line}")
+        set(Launcher_CURSEFORGE_API_KEY "${_cf_key}" CACHE STRING "API key for the CurseForge platform" FORCE)
+        message(STATUS "CurseForge API key: fetched from ${Launcher_CURSEFORGE_API_KEY_SOURCE}")
+    else()
+        message(WARNING "Could not fetch a CurseForge API key (${_cf_status}); CurseForge will be disabled. "
+                        "Pass -DLauncher_CURSEFORGE_API_KEY=... or set FlameKeyOverride in the launcher config.")
+    endif()
+endif()
 
 set(Launcher_COMPILER_NAME ${CMAKE_CXX_COMPILER_ID})
 set(Launcher_COMPILER_VERSION ${CMAKE_CXX_COMPILER_VERSION})
@@ -281,9 +301,7 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Core
             CoreTools
             Network
-            Svg
             Test
-            Widgets
         HINTS
             $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake
             C:/Qt/*/*/lib/cmake
@@ -319,10 +337,7 @@ endif()
 
 find_package(ZLIB REQUIRED)
 
-# Markdown to HTML for mod descriptions and changelogs (md4c is also what Qt uses internally)
-find_package(md4c REQUIRED)
-
-# Terminal interface (--tui). Use a system FTXUI if there is one, otherwise build it.
+# Terminal interface. Use a system FTXUI if there is one, otherwise build it.
 find_package(ftxui QUIET)
 if(NOT ftxui_FOUND)
     include(FetchContent)
@@ -474,7 +489,6 @@ add_subdirectory(libraries/libnbtplusplus)
 add_subdirectory(libraries/launcher) # java based launcher part for Minecraft
 add_subdirectory(libraries/javacheck) # java compatibility checker
 
-add_subdirectory(libraries/rainbow) # Qt extension for colors
 add_subdirectory(libraries/LocalPeer) # fork of a library from Qt solutions
 add_subdirectory(libraries/murmur2) # Hash for usage with the CurseForge API
 

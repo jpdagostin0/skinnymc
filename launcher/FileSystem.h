@@ -374,29 +374,15 @@ QString RemoveInvalidPathChars(QString string, QChar replaceWith = '-');
 
 QString DirNameFromString(const QString& string, const QStringList& inDirs = { "." });
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-// "Safely" quote the CLI arguments for use in a desktop shortcut
-QString quoteShortcutArgs(const QStringList& args);
-#endif
-
 /// Checks if the a given Path contains "!"
 bool checkProblemticPathJava(const QDir& folder);
 
 // Get the Directory representing the User's Desktop
 QString getDesktopDir();
 
-// Get the Directory representing the User's Applications directory
-QString getApplicationsDir();
-
 // Overrides one folder with the contents of another, preserving items exclusive to the first folder
 // Equivalent to doing QDir::rename, but allowing for overrides
 bool overrideFolder(const QString& overwrittenPath, const QString& overridePath);
-
-/**
- * Creates a shortcut to the specified target file at the specified destination path.
- * Returns null QString if creation failed; otherwise returns the path to the created shortcut.
- */
-QString createShortcut(QString destination, const QString& target, const QStringList& args, const QString& name, const QString& icon);
 
 enum class FilesystemType : std::uint8_t {
     FAT,

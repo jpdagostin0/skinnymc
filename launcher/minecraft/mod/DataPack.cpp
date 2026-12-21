@@ -155,11 +155,6 @@ void DataPack::setDescription(QString new_description)
     m_description = new_description;
 }
 
-void DataPack::loadIcon()
-{
-    m_iconCache.loadIcon([type = type(), path = fileinfo().filePath()] { return DataPackUtils::processPackPNG(type, path); });
-}
-
 static std::pair<Version, Version> map(std::pair<int, int> format, const QMap<std::pair<int, int>, std::pair<Version, Version>>& versions)
 {
     if (format.first == 0 || !versions.contains(format)) {

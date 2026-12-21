@@ -38,11 +38,8 @@
 
 #include <QDateTime>
 #include <QFileInfo>
-#include <QImage>
 #include <QList>
 #include <QMutex>
-#include <QPixmap>
-#include <QPixmapCache>
 
 #include "ModDetails.h"
 #include "Resource.h"
@@ -74,15 +71,6 @@ class Mod : public Resource {
     void setRequiredByCount(int value);
     void setRequiresCount(int value);
 
-    /** Get the intneral path to the mod's icon file*/
-    QString iconPath() const { return m_localDetails.icon_file; }
-
-    void loadIcon() override;
-
-    QPixmap icon(QSize size) const override { return m_iconCache.icon(size); }
-
-    QIcon fallbackIcon() const override;
-
     void setDetails(const ModDetails& details);
 
     bool valid() const override;
@@ -99,7 +87,6 @@ class Mod : public Resource {
 
    protected:
     ModDetails m_localDetails;
-    ResourceIconCache m_iconCache;
 
     int m_requiredByCount = 0;
     int m_requiresCount = 0;

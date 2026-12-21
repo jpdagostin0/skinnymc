@@ -127,9 +127,7 @@ class ResourceAPI {
     virtual Net::RPC::Spec<QList<ModPlatform::IndexedPack>> searchProjects(const SearchArgs& args) const = 0;
 
     // helpers to omit the netJob stuff
-    std::pair<NetJob::Ptr, ModPlatform::IndexedPack*> getProjectTask(const QString& addonId,
-                                                                     bool loadExtra = false,
-                                                                     bool askRetry = true) const;
+    std::pair<NetJob::Ptr, ModPlatform::IndexedPack*> getProjectTask(const QString& addonId, bool loadExtra = false) const;
     std::pair<NetJob::Ptr, QList<ModPlatform::IndexedPack>*> searchProjectsTask(const SearchArgs& args) const;
 
    protected:

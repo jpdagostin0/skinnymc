@@ -19,8 +19,6 @@ set(CORE_SOURCES
     BaseVersion.h
     BaseInstance.h
     BaseInstance.cpp
-    InstanceDirUpdate.h
-    InstanceDirUpdate.cpp
     NullInstance.h
     MMCZip.h
     MMCZip.cpp
@@ -47,8 +45,6 @@ set(CORE_SOURCES
     InstanceImportTask.cpp
 
     # Resource downloading task
-    ResourceDownloadTask.h
-    ResourceDownloadTask.cpp
 
     # Use tracking separate from memory management
     Usable.h
@@ -136,8 +132,6 @@ set(LAUNCH_SOURCES
     launch/steps/LookupServerAddress.h
     launch/steps/TextPrint.cpp
     launch/steps/TextPrint.h
-    launch/steps/QuitAfterGameStop.cpp
-    launch/steps/QuitAfterGameStop.h
     launch/LaunchStep.cpp
     launch/LaunchStep.h
     launch/LaunchTask.cpp
@@ -226,8 +220,6 @@ set(MINECRAFT_SOURCES
     minecraft/ParseUtils.h
     minecraft/ProfileUtils.cpp
     minecraft/ProfileUtils.h
-    minecraft/ShortcutUtils.cpp
-    minecraft/ShortcutUtils.h
     minecraft/Library.cpp
     minecraft/Library.h
     minecraft/MojangDownloadInfo.h
@@ -264,14 +256,10 @@ set(MINECRAFT_SOURCES
     minecraft/mod/ResourcePack.cpp
     minecraft/mod/ResourcePackFolderModel.h
     minecraft/mod/ResourcePackFolderModel.cpp
-    minecraft/mod/TexturePack.h
-    minecraft/mod/TexturePack.cpp
     minecraft/mod/ShaderPack.h
     minecraft/mod/ShaderPack.cpp
     minecraft/mod/WorldSave.h
     minecraft/mod/WorldSave.cpp
-    minecraft/mod/TexturePackFolderModel.h
-    minecraft/mod/TexturePackFolderModel.cpp
     minecraft/mod/ShaderPackFolderModel.h
     minecraft/mod/ShaderPackFolderModel.cpp
     minecraft/mod/tasks/ResourceFolderLoadTask.h
@@ -282,16 +270,12 @@ set(MINECRAFT_SOURCES
     minecraft/mod/tasks/LocalResourceUpdateTask.cpp
     minecraft/mod/tasks/LocalDataPackParseTask.h
     minecraft/mod/tasks/LocalDataPackParseTask.cpp
-    minecraft/mod/tasks/LocalTexturePackParseTask.h
-    minecraft/mod/tasks/LocalTexturePackParseTask.cpp
     minecraft/mod/tasks/LocalShaderPackParseTask.h
     minecraft/mod/tasks/LocalShaderPackParseTask.cpp
     minecraft/mod/tasks/LocalWorldSaveParseTask.h
     minecraft/mod/tasks/LocalWorldSaveParseTask.cpp
     minecraft/mod/tasks/LocalResourceParse.h
     minecraft/mod/tasks/LocalResourceParse.cpp
-    minecraft/mod/tasks/GetModDependenciesTask.h
-    minecraft/mod/tasks/GetModDependenciesTask.cpp
 
     # Assets
     minecraft/AssetsUtils.h
@@ -348,10 +332,6 @@ set(JAVA_SOURCES
     java/download/SymlinkTask.cpp
     java/download/SymlinkTask.h
 
-    ui/java/InstallJavaDialog.h
-    ui/java/InstallJavaDialog.cpp
-    ui/java/VersionList.h
-    ui/java/VersionList.cpp
 )
 
 set(META_SOURCES
@@ -380,7 +360,6 @@ set(API_SOURCES
     modplatform/EnsureMetadataTask.h
     modplatform/EnsureMetadataTask.cpp
 
-    modplatform/CheckUpdateTask.h
 
     modplatform/flame/FlameAPI.h
     modplatform/flame/FlameAPI.cpp
@@ -403,8 +382,6 @@ set(FLAME_SOURCES
     modplatform/flame/PackManifest.cpp
     modplatform/flame/FileResolvingTask.h
     modplatform/flame/FileResolvingTask.cpp
-    modplatform/flame/FlameCheckUpdate.cpp
-    modplatform/flame/FlameCheckUpdate.h
     modplatform/flame/FlameInstanceCreationTask.h
     modplatform/flame/FlameInstanceCreationTask.cpp
 )
@@ -412,8 +389,6 @@ set(FLAME_SOURCES
 set(MODRINTH_SOURCES
     modplatform/modrinth/ModrinthPackIndex.cpp
     modplatform/modrinth/ModrinthPackIndex.h
-    modplatform/modrinth/ModrinthCheckUpdate.cpp
-    modplatform/modrinth/ModrinthCheckUpdate.h
     modplatform/modrinth/ModrinthInstanceCreationTask.cpp
     modplatform/modrinth/ModrinthInstanceCreationTask.h
 )
@@ -540,278 +515,24 @@ SET(LAUNCHER_SOURCES
     # Application base
     Application.h
     Application.cpp
-    DataMigrationTask.h
-    DataMigrationTask.cpp
-    ApplicationMessage.h
-    ApplicationMessage.cpp
     SysInfo.h
     SysInfo.cpp
+    DesktopServices.h
+    DesktopServices.cpp
     HardwareInfo.cpp
     HardwareInfo.h
 
     # console utils
     console/Console.h
 
-    # GUI - general utilities
-    DesktopServices.h
-    DesktopServices.cpp
-    VersionProxyModel.h
-    VersionProxyModel.cpp
-    Markdown.h
-    Markdown.cpp
-
-    # Icons
-
-    # log utils
-    logs/AnonymizeLog.cpp
-    logs/AnonymizeLog.h
-
-    # GUI - windows
-    ui/MainWindow.h
-    ui/MainWindow.cpp
-    ui/InstanceWindow.h
-    ui/PopupWindow.h
-    ui/PopupWindow.cpp
-    ui/InstanceWindow.cpp
-
-    # GUI - utilities
-    ui/GuiUtil.h
-    ui/GuiUtil.cpp
-    ui/ToolTipFilter.h
-    ui/ToolTipFilter.cpp
-    ui/MultiDecorationItemDelegate.h
-    ui/MultiDecorationItemDelegate.cpp
-
-    # FIXME: maybe find a better home for this.
-    FileIgnoreProxy.cpp
-    FileIgnoreProxy.h
-    FastFileIconProvider.cpp
-    FastFileIconProvider.h
-
-    # GUI - setup wizard
-    ui/setupwizard/SetupWizard.h
-    ui/setupwizard/SetupWizard.cpp
-    ui/setupwizard/BaseWizardPage.h
-    ui/setupwizard/JavaWizardPage.cpp
-    ui/setupwizard/JavaWizardPage.h
-    ui/setupwizard/AutoJavaWizardPage.cpp
-    ui/setupwizard/AutoJavaWizardPage.h
-
-    # GUI - themes
-    ui/themes/HintOverrideProxyStyle.cpp
-    ui/themes/HintOverrideProxyStyle.h
-    ui/themes/ThemeManager.cpp
-    ui/Icons.h
-    ui/Icons.cpp
-    ui/themes/ThemeManager.h
-
-    # Processes
-    LaunchMode.h
-    LaunchController.h
-    LaunchController.cpp
-
-    # page provider for instances
-    InstancePageProvider.h
-
-    # Common java checking UI
-    JavaCommon.h
-    JavaCommon.cpp
-
-    # GUI - paged dialog base
-    ui/pages/BasePage.h
-    ui/pages/BasePageContainer.h
-    ui/pages/BasePageProvider.h
-
-    # GUI - instance pages
-    ui/pages/instance/ExternalResourcesPage.cpp
-    ui/pages/instance/ExternalResourcesPage.h
-    ui/pages/instance/VersionPage.cpp
-    ui/pages/instance/VersionPage.h
-    ui/pages/instance/ManagedPackPage.cpp
-    ui/pages/instance/ManagedPackPage.h
-    ui/pages/instance/DataPackPage.h
-    ui/pages/instance/DataPackPage.cpp
-    ui/pages/instance/TexturePackPage.h
-    ui/pages/instance/TexturePackPage.cpp
-    ui/pages/instance/ResourcePackPage.h
-    ui/pages/instance/ResourcePackPage.cpp
-    ui/pages/instance/ShaderPackPage.h
-    ui/pages/instance/ShaderPackPage.cpp
-    ui/pages/instance/ModFolderPage.cpp
-    ui/pages/instance/ModFolderPage.h
-    ui/pages/instance/LogPage.cpp
-    ui/pages/instance/LogPage.h
-    ui/pages/instance/InstanceSettingsPage.h
-    ui/pages/instance/WorldListPage.cpp
-    ui/pages/instance/WorldListPage.h
-
-    # GUI - global settings pages
-    ui/pages/global/AccountListPage.cpp
-    ui/pages/global/AccountListPage.h
-    ui/pages/global/JavaPage.cpp
-    ui/pages/global/JavaPage.h
-    ui/pages/global/MinecraftPage.h
-    ui/pages/global/LauncherPage.cpp
-    ui/pages/global/LauncherPage.h
-    ui/pages/global/ProxyPage.cpp
-    ui/pages/global/ProxyPage.h
-    ui/pages/global/APIPage.cpp
-    ui/pages/global/APIPage.h
-
-    # GUI - platform pages
-    ui/pages/modplatform/CustomPage.cpp
-    ui/pages/modplatform/CustomPage.h
-
-    ui/pages/modplatform/ResourcePage.cpp
-    ui/pages/modplatform/ResourcePage.h
-    ui/pages/modplatform/ResourceModel.cpp
-    ui/pages/modplatform/ResourceModel.h
-
-    ui/pages/modplatform/ModPage.cpp
-    ui/pages/modplatform/ModPage.h
-    ui/pages/modplatform/ModModel.cpp
-    ui/pages/modplatform/ModModel.h
-
-    ui/pages/modplatform/ResourcePackPage.cpp
-    ui/pages/modplatform/ResourcePackModel.cpp
-
-    # Needed for MOC to find them without a corresponding .cpp
-    ui/pages/modplatform/TexturePackPage.cpp
-    ui/pages/modplatform/TexturePackPage.h
-    ui/pages/modplatform/TexturePackModel.cpp
-    ui/pages/modplatform/TexturePackModel.h
-
-    ui/pages/modplatform/ShaderPackPage.cpp
-    ui/pages/modplatform/ShaderPackModel.cpp
-
-    ui/pages/modplatform/DataPackPage.cpp
-    ui/pages/modplatform/DataPackModel.cpp
-
-    ui/pages/modplatform/ModpackProviderBasePage.h
-
-    ui/pages/modplatform/flame/FlameModel.cpp
-    ui/pages/modplatform/flame/FlameModel.h
-    ui/pages/modplatform/flame/FlamePage.cpp
-    ui/pages/modplatform/flame/FlamePage.h
-    ui/pages/modplatform/flame/FlameResourceModels.cpp
-    ui/pages/modplatform/flame/FlameResourceModels.h
-    ui/pages/modplatform/flame/FlameResourcePages.cpp
-    ui/pages/modplatform/flame/FlameResourcePages.h
-
-    ui/pages/modplatform/modrinth/ModrinthPage.cpp
-    ui/pages/modplatform/modrinth/ModrinthPage.h
-    ui/pages/modplatform/modrinth/ModrinthModel.cpp
-    ui/pages/modplatform/modrinth/ModrinthModel.h
-
-    ui/pages/modplatform/ImportPage.cpp
-    ui/pages/modplatform/ImportPage.h
-
-    ui/pages/modplatform/OptionalModDialog.cpp
-    ui/pages/modplatform/OptionalModDialog.h
-
-    ui/pages/modplatform/modrinth/ModrinthResourcePages.cpp
-    ui/pages/modplatform/modrinth/ModrinthResourcePages.h
-
-    # GUI - dialogs
-    ui/dialogs/ProfileSelectDialog.cpp
-    ui/dialogs/ProfileSelectDialog.h
-    ui/dialogs/CopyInstanceDialog.cpp
-    ui/dialogs/CopyInstanceDialog.h
-    ui/dialogs/CreateShortcutDialog.cpp
-    ui/dialogs/CreateShortcutDialog.h
-    ui/dialogs/CustomMessageBox.cpp
-    ui/dialogs/CustomMessageBox.h
-    ui/dialogs/ExportInstanceDialog.cpp
-    ui/dialogs/ExportInstanceDialog.h
-    ui/dialogs/ImportResourceDialog.cpp
-    ui/dialogs/ImportResourceDialog.h
-    ui/dialogs/NetworkJobFailedDialog.cpp
-    ui/dialogs/NetworkJobFailedDialog.h
-    ui/dialogs/NewComponentDialog.cpp
-    ui/dialogs/NewComponentDialog.h
-    ui/dialogs/NewInstanceDialog.cpp
-    ui/dialogs/NewInstanceDialog.h
-    ui/pagedialog/PageDialog.cpp
-    ui/pagedialog/PageDialog.h
-    ui/dialogs/ProgressDialog.cpp
-    ui/dialogs/ProgressDialog.h
-    ui/dialogs/ReviewMessageBox.cpp
-    ui/dialogs/ReviewMessageBox.h
-    ui/dialogs/VersionSelectDialog.cpp
-    ui/dialogs/VersionSelectDialog.h
-    ui/dialogs/ResourceDownloadDialog.cpp
-    ui/dialogs/ResourceDownloadDialog.h
-    ui/dialogs/ScrollMessageBox.cpp
-    ui/dialogs/ScrollMessageBox.h
-    ui/dialogs/BlockedModsDialog.cpp
-    ui/dialogs/BlockedModsDialog.h
-    ui/dialogs/ChooseProviderDialog.h
-    ui/dialogs/ChooseProviderDialog.cpp
-    ui/dialogs/ResourceUpdateDialog.cpp
-    ui/dialogs/ResourceUpdateDialog.h
-    ui/dialogs/InstallLoaderDialog.cpp
-    ui/dialogs/InstallLoaderDialog.h
-    ui/dialogs/ChooseOfflineNameDialog.cpp
-    ui/dialogs/ChooseOfflineNameDialog.h
-    ui/dialogs/UntrustedModsDialog.cpp
-    ui/dialogs/UntrustedModsDialog.h
-
-    # GUI - widgets
-    ui/widgets/CheckComboBox.cpp
-    ui/widgets/CheckComboBox.h
-    ui/widgets/Common.cpp
-    ui/widgets/Common.h
-    ui/widgets/JavaWizardWidget.cpp
-    ui/widgets/JavaWizardWidget.h
-    ui/widgets/LogView.cpp
-    ui/widgets/LogView.h
-    ui/widgets/InfoFrame.cpp
-    ui/widgets/InfoFrame.h
-    ui/widgets/ModFilterWidget.cpp
-    ui/widgets/ModFilterWidget.h
-    ui/widgets/PageContainer.cpp
-    ui/widgets/PageContainer.h
-    ui/widgets/PageContainer_p.h
-    ui/widgets/ProjectDescriptionPage.h
-    ui/widgets/ProjectDescriptionPage.cpp
-    ui/widgets/VariableSizedImageObject.h
-    ui/widgets/VariableSizedImageObject.cpp
-    ui/widgets/ProjectItem.h
-    ui/widgets/ProjectItem.cpp
-    ui/widgets/SubTaskProgressBar.h
-    ui/widgets/SubTaskProgressBar.cpp
-    ui/widgets/VersionListView.cpp
-    ui/widgets/VersionListView.h
-    ui/widgets/VersionSelectWidget.cpp
-    ui/widgets/VersionSelectWidget.h
-    ui/widgets/ProgressWidget.h
-    ui/widgets/ProgressWidget.cpp
-    ui/widgets/WideBar.h
-    ui/widgets/WideBar.cpp
-    ui/widgets/MinecraftSettingsWidget.h
-    ui/widgets/MinecraftSettingsWidget.cpp
-    ui/widgets/JavaSettingsWidget.h
-    ui/widgets/JavaSettingsWidget.cpp
-    ui/widgets/EditableLabel.h
-    ui/widgets/EditableLabel.cpp
-
-    # GUI - instance group view
-    ui/InstanceProxyModel.cpp
-    ui/InstanceProxyModel.h
-
-    # terminal interface (--tui)
+    # terminal interface
+    tui/Cli.cpp
+    tui/Cli.h
     tui/HeadlessLaunch.cpp
     tui/HeadlessLaunch.h
     tui/Tui.cpp
     tui/Tui.h
 )
-
-if (APPLE)
-    set(LAUNCHER_SOURCES
-        ${LAUNCHER_SOURCES}
-        ui/themes/ThemeManager.mm
-    )
-endif()
 
 if (APPLE)
     set(LAUNCHER_SOURCES
@@ -830,12 +551,6 @@ if(WIN32)
     )
 endif()
 
-include(resources/icons/IconAtlas.cmake)
-qt_add_resources(LAUNCHER_RESOURCES
-    ${ICON_ATLAS_QRC}
-    "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
-)
-
 ######## Windows resource files ########
 if(WIN32)
     set(LAUNCHER_RCS ${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_WindowsRC})
@@ -848,14 +563,13 @@ if(${Launcher_USE_PCH})
     set(PRECOMPILED_HEADERS
         include/base.pch.hpp
         include/qtcore.pch.hpp
-        include/qtgui.pch.hpp
     )
 endif()
 
 ####### Targets ########
 
 # Add executable
-add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
+add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 
@@ -865,12 +579,10 @@ endif()
 
 target_link_libraries(Launcher_logic
     ftxui::component
-    md4c::md4c-html
     Launcher_murmur2
     nbt++
     ${ZLIB_LIBRARIES}
     BuildConfig
-    Qt${QT_VERSION_MAJOR}::Widgets
     # Required for WinRT
     $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
 )
@@ -916,14 +628,10 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Network
     Qt${QT_VERSION_MAJOR}::Concurrent
-    Qt${QT_VERSION_MAJOR}::Gui
-    Qt${QT_VERSION_MAJOR}::Svg
-    Qt${QT_VERSION_MAJOR}::Widgets
     ${Launcher_QT_LIBS}
 )
 target_link_libraries(Launcher_logic
     LocalPeer
-    Launcher_rainbow
 )
 if(APPLE)
     set(CMAKE_MACOSX_RPATH 1)
@@ -937,7 +645,7 @@ if(APPLE)
     )
 endif()
 
-add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main.cpp ${LAUNCHER_RCS})
+add_executable(${Launcher_Name} MACOSX_BUNDLE main.cpp ${LAUNCHER_RCS})
 target_link_options(${Launcher_Name} PRIVATE
     # /MANIFEST:NO disables generating a manifest file, we instead provide our own
     $<$<STREQUAL:${CMAKE_CXX_COMPILER_FRONTEND_VARIANT},MSVC>:/MANIFEST:NO>
@@ -986,7 +694,6 @@ if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
 
     target_link_libraries(filelink_logic
         BuildConfig
-        Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Network
         # Qt${QT_VERSION_MAJOR}::Concurrent

@@ -13,8 +13,9 @@
 
 # DESCRIPTION
 
-@Launcher_DisplayName@ is a small launcher for Minecraft that manages multiple
-instances and installs mods and modpacks from Modrinth and CurseForge.
+@Launcher_DisplayName@ is a small terminal launcher for Minecraft that manages multiple
+instances and imports modpacks from Modrinth and CurseForge. Run without options, it opens
+an interface listing your instances.
 It is a fork of @Launcher_DisplayName@ and is not affiliated with or endorsed by it.
 
 # OPTIONS
@@ -23,13 +24,21 @@ It is a fork of @Launcher_DisplayName@ and is not affiliated with or endorsed by
 	Use DIRECTORY as the @Launcher_DisplayName@ root.
 
 *-l, --launch*=INSTANCE_ID
-	Launch the instance specified by INSTANCE_ID.
+	Launch the instance specified by INSTANCE_ID and print its log instead of opening the
+	interface.
 
-*--show*=INSTANCE_ID
-	Show the configuration window of the instance specified by INSTANCE_ID.
+*-I, --import*=URL
+	Import the instance or modpack at URL (a local path or a link) instead of opening the
+	interface.
 
-*--tui*
-	Use the terminal interface instead of the GUI.
+*-o, --offline*=NAME
+	Play as NAME (only valid in combination with --launch).
+
+*-s, --server*=ADDRESS
+	Join the server at ADDRESS (only valid in combination with --launch).
+
+*-w, --world*=WORLD
+	Join the singleplayer world WORLD (only valid in combination with --launch).
 
 *--alive*
 	Write a small 'live.check' file after @Launcher_DisplayName@ starts.

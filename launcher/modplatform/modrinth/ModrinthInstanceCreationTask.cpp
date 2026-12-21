@@ -21,11 +21,7 @@
 #include "modplatform/ModIndex.h"
 #include "settings/INISettingsObject.h"
 
-#include "ui/dialogs/CustomMessageBox.h"
-#include "ui/dialogs/UntrustedModsDialog.h"
-#include "ui/pages/modplatform/OptionalModDialog.h"
 
-#include <QAbstractButton>
 #include <QFileInfo>
 #include <QHash>
 #include <vector>
@@ -74,7 +70,7 @@ void ModrinthCreationTask::executeTask()
     auto versionStr = !versionName.isEmpty() ? tr(" (version %1)").arg(versionName) : "";
 
     if (shouldConfirmUpdate()) {
-        auto shouldUpdate = askIfShouldUpdate(m_parent, versionStr);
+        auto shouldUpdate = this->shouldUpdate();
         if (shouldUpdate == ShouldUpdate::SkipUpdating) {
             createInstance();
             return;
@@ -126,7 +122,7 @@ void ModrinthCreationTask::executeTask()
         // so we're fine removing them!
         if (!oldFiles.empty()) {
             for (const auto& file : oldFiles) {
-                scheduleToDelete(m_parent, oldMinecraftDir, file.path, true);
+                scheduleToDelete(oldMinecraftDir, file.path, true);
             }
         }
 
@@ -135,24 +131,16 @@ void ModrinthCreationTask::executeTask()
         // FIXME: We may want to do something about disabled mods.
         auto oldOverrides = Override::readOverrides("overrides", oldIndexFolder);
         for (const auto& entry : oldOverrides) {
-            scheduleToDelete(m_parent, oldMinecraftDir, entry);
+            scheduleToDelete(oldMinecraftDir, entry);
         }
 
         auto oldClientOverrides = Override::readOverrides("client-overrides", oldIndexFolder);
         for (const auto& entry : oldClientOverrides) {
-            scheduleToDelete(m_parent, oldMinecraftDir, entry);
+            scheduleToDelete(oldMinecraftDir, entry);
         }
     } else {
         // We don't have an old index file, so we may duplicate stuff!
-        auto* dialog = CustomMessageBox::selectable(m_parent, tr("No index file."),
-                                                    tr("We couldn't find a suitable index file for the older version. This may cause some "
-                                                       "of the files to be duplicated. Do you want to continue?"),
-                                                    QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
-
-        if (dialog->exec() == QDialog::DialogCode::Rejected) {
-            emitAborted();
-            return;
-        }
+        qWarning() << "No index file for the older version; some files may be duplicated.";
     }
 
     setOverride(true, inst->id());
@@ -206,10 +194,7 @@ void ModrinthCreationTask::createInstance()
         }
     }
 
-    if (!promptForUntrustedMods()) {
-        emitAborted();
-        return;
-    }
+    warnAboutUntrustedMods();
 
     QString configPath = FS::PathCombine(m_stagingPath, "instance.cfg");
     auto instanceSettings = std::make_unique<INISettingsObject>(configPath);
@@ -406,23 +391,9 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
     }
     if (!optionalFiles.empty()) {
         if (showOptionalDialog) {
-            QStringList oFiles;
-            for (const auto& file : optionalFiles) {
-                oFiles.push_back(file.path);
-            }
-            OptionalModDialog optionalModDialog(m_parent, oFiles);
-            if (optionalModDialog.exec() == QDialog::Rejected) {
-                emitAborted();
-                return false;
-            }
-
-            auto selectedMods = optionalModDialog.getResult();
+            // optional mods are installed by default
             for (auto file : optionalFiles) {
-                if (selectedMods.contains(file.path)) {
-                    file.required = true;
-                } else {
-                    file.path += ".disabled";
-                }
+                file.required = true;
                 files.push_back(file);
             }
         } else {
@@ -454,10 +425,10 @@ void ModrinthCreationTask::ensureMetaLoop()
     m_task = ensureMetadataTask;
 }
 
-bool ModrinthCreationTask::promptForUntrustedMods()
+void ModrinthCreationTask::warnAboutUntrustedMods()
 {
     if (m_trustedSource) {
-        return true;
+        return;
     }
 
     QStringList untrustedMods;
@@ -481,22 +452,18 @@ bool ModrinthCreationTask::promptForUntrustedMods()
         }
     }
 
-    if (untrustedMods.empty()) {
-        return true;
+    if (!untrustedMods.empty()) {
+        qWarning() << "This modpack ships files that weren't downloaded from Modrinth; make sure you trust its source:" << untrustedMods;
     }
-
-    UntrustedModsDialog dialog{ untrustedMods, m_parent };
-    return dialog.exec() == QDialog::Accepted;
 }
 
 ModrinthCreationTask::ModrinthCreationTask(const QString& stagingPath,
                                            bool trustedSource,
                                            SettingsObject* globalSettings,
-                                           QWidget* parent,
                                            QString id,
                                            QString versionId,
                                            QString originalInstanceId)
-    : m_parent(parent), m_trustedSource(trustedSource), m_managedId(std::move(id)), m_managedVersionId(std::move(versionId))
+    : m_trustedSource(trustedSource), m_managedId(std::move(id)), m_managedVersionId(std::move(versionId))
 {
     setStagingPath(stagingPath);
     setParentSettings(globalSettings);
@@ -533,9 +500,7 @@ void ModrinthCreationTask::finishInstall()
         // is preserved, but if we're using the original one, we update the version string.
         // NOTE: This needs to come before the setManagedPack call!
         if (inst->name().contains(inst->getManagedPackVersionName()) && inst->name() != name()) {
-            if (askForChangingInstanceName(m_parent, inst->name(), name()) == InstanceNameChange::ShouldChange) {
-                inst->setName(name());
-            }
+            inst->setName(name());
         }
 
         setManagedPack(*m_oldInstance);

@@ -52,7 +52,6 @@ class PackProfile;
 class ResourceFolderModel;
 class ResourcePackFolderModel;
 class ShaderPackFolderModel;
-class TexturePackFolderModel;
 class WorldList;
 
 class MinecraftInstance : public BaseInstance {
@@ -71,12 +70,10 @@ class MinecraftInstance : public BaseInstance {
 
     bool canExport() const override { return true; }
 
-    void populateLaunchMenu(QMenu* menu) override;
 
     ////// Directories and files //////
     QString jarModsDir() const;
     QString resourcePacksDir() const;
-    QString texturePacksDir() const;
     QString shaderPacksDir() const;
     QString modsRoot() const override;
     QString coreModsDir() const;
@@ -111,7 +108,6 @@ class MinecraftInstance : public BaseInstance {
     ModFolderModel* loaderModList();
     ModFolderModel* coreModList();
     ResourcePackFolderModel* resourcePackList();
-    TexturePackFolderModel* texturePackList();
     ShaderPackFolderModel* shaderPackList();
     DataPackFolderModel* dataPackList();
     QList<ResourceFolderModel*> resourceLists();
@@ -160,7 +156,6 @@ class MinecraftInstance : public BaseInstance {
     std::unique_ptr<ModFolderModel> m_core_mod_list;
     std::unique_ptr<ResourcePackFolderModel> m_resource_pack_list;
     std::unique_ptr<ShaderPackFolderModel> m_shader_pack_list;
-    std::unique_ptr<TexturePackFolderModel> m_texture_pack_list;
     std::unique_ptr<DataPackFolderModel> m_data_pack_list;
     std::unique_ptr<WorldList> m_world_list;
 };

@@ -244,7 +244,7 @@ struct Tui::State {
         auto& log = logs[id];
         log = {};
         log.status = QObject::tr("Starting").toStdString();
-        auto* launch = new HeadlessLaunch(instance, account, q);
+        auto* launch = new HeadlessLaunch(instance, account, nullptr, q);
         QObject::connect(launch, &HeadlessLaunch::logLine, q, [this, id](const QString& line, MessageLevel level) { appendLog(id, line, level); });
         QObject::connect(launch, &HeadlessLaunch::status, q, [this, id](const QString& text) {
             logs[id].status = text.toStdString();

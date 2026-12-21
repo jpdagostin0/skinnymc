@@ -23,7 +23,6 @@ bool processLitemod(Mod& mod);
 /** Checks whether a file is valid as a mod or not. */
 bool validate(QFileInfo file);
 
-QPixmap loadIconFile(ResourceType type, const QString& path, const QString& iconPath);
 }  // namespace ModUtils
 
 class LocalModParseTask : public Task {

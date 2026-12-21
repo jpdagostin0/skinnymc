@@ -37,10 +37,7 @@
 
 #include <QDateTime>
 #include <QFileInfo>
-#include <QIcon>
 #include <QObject>
-#include <QPixmap>
-#include <QPixmapCache>
 #include <QPointer>
 #include <Qt>
 #include <cstdint>
@@ -190,15 +187,6 @@ class Resource : public QObject {
 
     bool isMoreThanOneHardLink() const;
 
-    virtual QPixmap icon(QSize /*size*/) const { return {}; }
-
-    virtual QIcon fallbackIcon() const { return {}; }
-
-    virtual void loadIcon() {}
-
-   signals:
-    void iconChanged();
-
    protected:
     /* The file corresponding to this resource. */
     QFileInfo m_fileInfo{};
@@ -230,22 +218,4 @@ class Resource : public QObject {
     QString m_sizeStr;
     qint64 m_sizeInfo = 0;
     std::uintmax_t m_hardLinkCount = 0;
-};
-
-class ResourceIconCache : public QObject {
-    Q_OBJECT
-
-   public:
-    void loadIcon(std::function<QPixmap()> load);
-
-    QPixmap icon(QSize size) const;
-
-   signals:
-    void iconLoaded();
-
-   private:
-    QPixmapCache::Key m_cacheKey;
-    bool m_wasEverUsed = false;
-    bool m_wasReadAttempt = false;
-    bool m_isLoading = false;
 };

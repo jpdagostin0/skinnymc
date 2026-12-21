@@ -1,14 +1,9 @@
 #include "ResourceFolderModel.h"
-#include <QMessageBox>
 
 #include <QCoreApplication>
 #include <QDebug>
 #include <QFileInfo>
-#include <QHeaderView>
-#include <QIcon>
-#include <QMenu>
 #include <QMimeData>
-#include <QStyle>
 #include <QThreadPool>
 #include <QUrl>
 #include <algorithm>
@@ -28,9 +23,6 @@
 #include "settings/Setting.h"
 #include "tasks/SequentialTask.h"
 #include "tasks/Task.h"
-#include "ui/MultiDecorationItemDelegate.h"
-#include "ui/dialogs/CustomMessageBox.h"
-#include "ui/Icons.h"
 
 ResourceFolderModel::ResourceFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QObject* parent)
     : QAbstractListModel(parent), m_dir(dir), m_instance(instance), m_watcher(this), m_isIndexed(isIndexed)
@@ -265,19 +257,6 @@ void ResourceFolderModel::deleteMetadata(const QModelIndexList& indexes)
 
 bool ResourceFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAction action)
 {
-    if (m_instance != nullptr && m_instance->isRunning()) {
-        auto response =
-            CustomMessageBox::selectable(nullptr, tr("Confirm toggle"),
-                                         tr("If you enable/disable this resource while the game is running it may crash your game.\n"
-                                            "Are you sure you want to do this?"),
-                                         QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                ->exec();
-
-        if (response != QMessageBox::Yes) {
-            return false;
-        }
-    }
-
     if (indexes.isEmpty()) {
         return true;
     }
@@ -432,16 +411,7 @@ Task* ResourceFolderModel::createUpdateTask()
 {
     auto indexDir2 = indexDir();
     auto* task = new ResourceFolderLoadTask(dir(), indexDir2, m_isIndexed, m_firstFolderLoad, [this](const QFileInfo& file) {
-        auto* resource = createResource(file);
-        connect(resource, &Resource::iconChanged, this, [this, resource] {
-            const int row = m_resourcesIndex.value(resource->internalId());
-            emit iconChanged(row);
-
-            if (m_showImages && supportsImage()) {
-                emit dataChanged(index(row, NameColumn), index(row, NameColumn), { Qt::DecorationRole });
-            }
-        });
-        return resource;
+        return createResource(file);
     });
     m_firstFolderLoad = false;
     return task;
@@ -522,16 +492,6 @@ bool ResourceFolderModel::validateIndex(const QModelIndex& index) const
     return row >= 0 && row < m_resources.size();
 }
 
-// HACK: all subclasses need to call this to have the whole row painted
-// and they only delegate to the superclass for compatible columns
-QBrush ResourceFolderModel::rowBackground(int row) const
-{
-    if (APPLICATION->settings()->get("ShowModIncompat").toBool() && m_resources[row]->hasIssues()) {
-        return { QColor(255, 0, 0, 40) };
-    }
-    return {};
-}
-
 QVariant ResourceFolderModel::data(const QModelIndex& index, int role) const
 {
     if (!validateIndex(index)) {
@@ -542,8 +502,6 @@ QVariant ResourceFolderModel::data(const QModelIndex& index, int role) const
     int column = index.column();
 
     switch (role) {
-        case Qt::BackgroundRole:
-            return rowBackground(row);
         case Qt::DisplayRole:
             switch (column) {
                 case NameColumn:
@@ -585,58 +543,14 @@ QVariant ResourceFolderModel::data(const QModelIndex& index, int role) const
 
             return tooltip;
         }
-        case Qt::DecorationRole: {
-            if (column == NameColumn) {
-                QVariant result;
-                result.setValue(icons(row));
-                return result;
-            }
-            if (column == VersionColumn && at(row).lockUpdate()) {
-                return Icons::get("status-locked");
-            }
-            return {};
-        }
         case Qt::CheckStateRole:
             if (column == ActiveColumn) {
                 return m_resources[row]->enabled() ? Qt::Checked : Qt::Unchecked;
             }
             return {};
-        case Qt::SizeHintRole:
-            if (m_showImages && supportsImage() && column == NameColumn) {
-                return QSize(0, 38);
-            }
-            return {};
         default:
             return {};
     }
-}
-
-QList<MultiDecorationItemDelegate::Icon> ResourceFolderModel::icons(int row) const
-{
-    QList<MultiDecorationItemDelegate::Icon> result;
-    static const QSize s_statusSize{ 16, 16 };
-
-    auto& resource = *m_resources.at(row);
-
-    if (APPLICATION->settings()->get("ShowModIncompat").toBool() && resource.hasIssues()) {
-        result.append({ .icon = Icons::get("status-bad"), .size = s_statusSize });
-    }
-
-    if (resource.isSymLinkUnder(instDirPath()) || resource.isMoreThanOneHardLink()) {
-        result.append({ .icon = Icons::get("status-linked"), .size = s_statusSize });
-    }
-
-    if (m_showImages && supportsImage()) {
-        static const QSize s_iconSize{ 32, 32 };
-        const auto pixmap = resource.icon(s_iconSize);
-        if (pixmap.isNull()) {
-            resource.loadIcon();
-        }
-        const auto icon = pixmap.isNull() ? resource.fallbackIcon() : QIcon(pixmap);
-        result.append({ .icon = icon, .size = s_iconSize });
-    }
-
-    return result;
 }
 
 bool ResourceFolderModel::setData(const QModelIndex& index, [[maybe_unused]] const QVariant& value, int role)
@@ -699,198 +613,6 @@ QVariant ResourceFolderModel::headerData(int section, [[maybe_unused]] Qt::Orien
     }
 
     return {};
-}
-
-void ResourceFolderModel::setupHeaderAction(QAction* act, int column) const
-{
-    Q_ASSERT(act);
-
-    act->setText(columnNames().at(column));
-}
-
-void ResourceFolderModel::saveColumns(QTreeView* tree)
-{
-    const auto overrideSettingName = QString("UI/%1_Page/ColumnsOverride").arg(id());
-    const auto visibilitySettingName = QString("UI/%1_Page/ColumnsVisibility").arg(id());
-
-    // neither passthrough nor override settings works for this usecase as I need to only set the global when the gate is false
-    auto* settings = m_instance->settings();
-    if (!settings->get(overrideSettingName).toBool()) {
-        settings = APPLICATION->settings();
-    }
-    auto visibility = Json::toMap(settings->get(visibilitySettingName).toString());
-    for (auto i = 0; i < m_columnNames.size(); ++i) {
-        const auto& name = m_columnNames[i];
-        if (m_columnsHideable[i]) {
-            visibility[name] = !tree->isColumnHidden(i);
-        }
-    }
-    if (supportsImage()) {
-        visibility["Image"] = m_showImages;
-    }
-    settings->set(visibilitySettingName, Json::fromMap(visibility));
-
-    const auto sizesSettingName = QString("UI/%1_Page/ColumnSizes").arg(id());
-    QVariantMap sizes;
-    for (int i = 0; i < m_columnNames.size(); ++i) {
-        const auto& name = m_columnNames[i];
-        const auto resizeMode = tree->header()->sectionResizeMode(i);
-        if (resizeMode == QHeaderView::Interactive && !tree->isColumnHidden(i)) {
-            sizes[name] = tree->header()->sectionSize(i);
-        }
-    }
-
-    m_instance->settings()->set(sizesSettingName, Json::fromMap(sizes));
-
-    const auto sortSettingName = QString("UI/%1_Page/SortColumn").arg(id());
-    if (tree->isSortingEnabled()) {
-        const char chevron = tree->header()->sortIndicatorOrder() == Qt::AscendingOrder ? '^' : 'v';
-        m_instance->settings()->set(sortSettingName, m_columnNames[tree->header()->sortIndicatorSection()] + " " + chevron);
-    } else {
-        m_instance->settings()->reset(sortSettingName);
-    }
-}
-
-void ResourceFolderModel::loadColumns(QTreeView* tree)
-{
-    const auto overrideSettingName = QString("UI/%1_Page/ColumnsOverride").arg(id());
-    const auto visibilitySettingName = QString("UI/%1_Page/ColumnsVisibility").arg(id());
-
-    auto setVisible = [this, tree](const QVariant& value) {
-        auto visibility = Json::toMap(value.toString());
-        for (auto i = 0; i < m_columnNames.size(); ++i) {
-            if (m_columnsHideable[i]) {
-                auto name = m_columnNames[i];
-                tree->setColumnHidden(i, !visibility.value(name, false).toBool());
-            }
-        }
-
-        m_showImages = visibility.value("Image").toBool();
-    };
-
-    const auto defaultValue = Json::fromMap({
-        { "Image", true },
-        { "Version", true },
-        { "Last Modified", true },
-        { "Provider", true },
-        { "Pack Format", true },
-    });
-    // neither passthrough nor override settings works for this usecase as I need to only set the global when the gate is false
-    auto* settings = m_instance->settings();
-    if (!settings->getOrRegisterSetting(overrideSettingName, false)->get().toBool()) {
-        settings = APPLICATION->settings();
-    }
-    auto visibility = settings->getOrRegisterSetting(visibilitySettingName, defaultValue);
-    setVisible(visibility->get());
-
-    // allways connect the signal in case the setting is toggled on and off
-    auto gSetting = APPLICATION->settings()->getOrRegisterSetting(visibilitySettingName, defaultValue);
-    connect(gSetting.get(), &Setting::SettingChanged, tree, [this, setVisible, overrideSettingName](const Setting&, const QVariant& value) {
-        if (!m_instance->settings()->get(overrideSettingName).toBool()) {
-            bool prevShowImages = m_showImages;
-            setVisible(value);
-            if (prevShowImages != m_showImages) {
-                emit sizeHintChanged();
-            }
-        }
-    });
-
-    const auto sizesSettingName = QString("UI/%1_Page/ColumnSizes").arg(id());
-    const auto sizesSetting = m_instance->settings()->getOrRegisterSetting(sizesSettingName, "{}");
-    auto sizes = Json::toMap(sizesSetting->get().toString());
-    for (int i = 0; i < m_columnNames.size(); ++i) {
-        const auto resizeMode = tree->header()->sectionResizeMode(i);
-        if (resizeMode != QHeaderView::Interactive || tree->isColumnHidden(i)) {
-            // NOTE: covers Fixed size too which we don't want to be updated even though it can be
-            continue;
-        }
-
-        const auto& name = m_columnNames[i];
-
-        const auto size = sizes.value(name).toInt();
-        if (size > 0) {
-            tree->header()->resizeSection(i, size);
-        }
-    }
-
-    const auto sortSettingName = QString("UI/%1_Page/SortColumn").arg(id());
-    const auto sort = m_instance->settings()->getOrRegisterSetting(sortSettingName)->get().toString();
-    if (!sort.isEmpty()) {
-        Qt::SortOrder order = Qt::AscendingOrder;
-        QString columnName = sort;
-        if (sort.endsWith(" ^")) {
-            order = Qt::AscendingOrder;
-            columnName.chop(2);
-        } else if (sort.endsWith(" v")) {
-            order = Qt::DescendingOrder;
-            columnName.chop(2);
-        }
-
-        if (const auto columnIdx = m_columnNames.indexOf(columnName); columnIdx != -1) {
-            tree->sortByColumn(static_cast<int>(columnIdx), order);
-        }
-    }
-}
-
-QMenu* ResourceFolderModel::createHeaderContextMenu(QTreeView* tree)
-{
-    auto* menu = new QMenu(tree);
-
-    {  // action to decide if the visibility is per instance or not
-        auto* act = new QAction(tr("Override Columns Visibility"), menu);
-        const auto overrideSettingName = QString("UI/%1_Page/ColumnsOverride").arg(id());
-
-        act->setCheckable(true);
-        act->setChecked(m_instance->settings()->getOrRegisterSetting(overrideSettingName, false)->get().toBool());
-
-        connect(act, &QAction::toggled, tree, [this, tree, overrideSettingName](bool toggled) {
-            m_instance->settings()->set(overrideSettingName, toggled);
-            saveColumns(tree);
-        });
-
-        menu->addAction(act);
-    }
-    menu->addSeparator()->setText(tr("Show / Hide Columns"));
-
-    if (supportsImage()) {
-        auto* imageAction = new QAction(tr("Image"));
-        imageAction->setCheckable(true);
-        imageAction->setChecked(m_showImages);
-
-        connect(imageAction, &QAction::toggled, tree, [this, tree](bool toggled) {
-            m_showImages = toggled;
-            emit sizeHintChanged();
-            saveColumns(tree);
-        });
-
-        menu->addAction(imageAction);
-    }
-
-    for (int col = 0; col < columnCount(); ++col) {
-        // Skip creating actions for columns that should not be hidden
-        if (!m_columnsHideable.at(col)) {
-            continue;
-        }
-        auto* act = new QAction(menu);
-        setupHeaderAction(act, col);
-
-        act->setCheckable(true);
-        act->setChecked(!tree->isColumnHidden(col));
-
-        connect(act, &QAction::toggled, tree, [this, col, tree](bool toggled) {
-            tree->setColumnHidden(col, !toggled);
-            for (int c = 0; c < columnCount(); ++c) {
-                if (m_columnResizeModes.at(c) == QHeaderView::ResizeToContents) {
-                    tree->resizeColumnToContents(c);
-                }
-            }
-            saveColumns(tree);
-        });
-
-        menu->addAction(act);
-    }
-
-    return menu;
 }
 
 QSortFilterProxyModel* ResourceFolderModel::createFilterProxyModel(QObject* parent)

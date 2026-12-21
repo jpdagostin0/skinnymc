@@ -24,12 +24,11 @@
 
 #include <QtCore>
 
-#include <QApplication>
+#include <QCoreApplication>
 #include <QDataStream>
 #include <QDateTime>
 #include <QDebug>
 #include <QFlag>
-#include <QIcon>
 #include <QLocalSocket>
 #include <QUrl>
 #include <memory>

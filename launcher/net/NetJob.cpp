@@ -43,7 +43,6 @@
 #ifdef LAUNCHER_APPLICATION
 #include "Application.h"
 #include "settings/SettingsObject.h"
-#include "ui/dialogs/NetworkJobFailedDialog.h"
 #endif
 
 NetJob::NetJob(const QString& jobName, QNetworkAccessManager* network, int maxConcurrent) : ConcurrentTask(jobName), m_network(network)
@@ -165,48 +164,3 @@ void NetJob::updateState()
                   .arg(QString::number(m_doing.count()), QString::number(m_done.count()), QString::number(totalSize())));
 }
 
-bool NetJob::isOnline()
-{
-    return std::ranges::any_of(getFailedActions(), [](const auto& job) {
-        auto err = job->error();
-        // check some errors that are usually associated with the lack of internet
-        return err != QNetworkReply::HostNotFoundError && err != QNetworkReply::NetworkSessionFailedError;
-    });
-}
-
-void NetJob::emitFailed(QString reason)
-{
-#ifdef LAUNCHER_APPLICATION
-
-    if (APPLICATION_DYN && m_askRetry && isOnline()) {
-        auto failed = getFailedActions();
-        QWidget* activeWindow = QApplication::activeWindow();
-        auto* dialog = new NetworkJobFailedDialog(objectName(), m_try, m_done.size(), failed.size(), activeWindow);
-        dialog->setAttribute(Qt::WA_DeleteOnClose);
-
-        for (const auto& request : failed) {
-            dialog->addFailedRequest(request->url(), request->errorString());
-        }
-
-        dialog->open();
-
-        connect(dialog, &QDialog::finished, this, [this, reason = std::move(reason)](int result) {
-            if (result == QDialog::Accepted) {
-                m_maxTries++;
-                executeNextSubTask();
-            } else {
-                ConcurrentTask::emitFailed(reason);
-            }
-        });
-
-        return;
-    }
-#endif
-
-    ConcurrentTask::emitFailed(reason);
-}
-
-void NetJob::setAskRetry(bool askRetry)
-{
-    m_askRetry = askRetry;
-}

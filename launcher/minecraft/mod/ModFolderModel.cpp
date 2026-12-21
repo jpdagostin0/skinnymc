@@ -38,14 +38,11 @@
 #include "ModFolderModel.h"
 
 #include <FileSystem.h>
-#include <QAbstractButton>
 #include <QDebug>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
-#include <QHeaderView>
 #include <QMimeData>
 #include <QString>
-#include <QStyle>
 #include <QThreadPool>
 #include <QUrl>
 #include <QUuid>
@@ -56,7 +53,6 @@
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "minecraft/mod/tasks/LocalModParseTask.h"
 #include "modplatform/ModIndex.h"
-#include "ui/dialogs/CustomMessageBox.h"
 
 ModFolderModel::ModFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QString id, QObject* parent)
     : ResourceFolderModel(QDir(dir), instance, isIndexed, createDir, parent), m_id{ id }
@@ -69,10 +65,6 @@ ModFolderModel::ModFolderModel(const QDir& dir, MinecraftInstance* instance, boo
     m_columnSortKeys = { SortType::Enabled,  SortType::Name,       SortType::Version, SortType::Date,       SortType::Provider,
                          SortType::Size,     SortType::Side,       SortType::Loaders, SortType::McVersions, SortType::ReleaseType,
                          SortType::Requires, SortType::RequiredBy, SortType::Filename };
-    m_columnResizeModes = { QHeaderView::Fixed,       QHeaderView::Stretch,     QHeaderView::Interactive, QHeaderView::Interactive,
-                            QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive,
-                            QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive,
-                            QHeaderView::Interactive };
     m_columnsHideable = { false, false, true, true, true, true, true, true, true, true, true, true, true };
 
     m_dir.setFilter(QDir::Readable | QDir::NoDotAndDotDot | QDir::Files);
@@ -90,8 +82,6 @@ QVariant ModFolderModel::data(const QModelIndex& index, int role) const
     int column = index.column();
 
     switch (role) {
-        case Qt::BackgroundRole:
-            return rowBackground(row);
         case Qt::DisplayRole:
             switch (column) {
                 case VersionColumn: {
@@ -453,10 +443,6 @@ bool ModFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAc
     };
 
     if (!requiredToEnable.isEmpty() || !requiredToDisable.isEmpty()) {
-        const QString title = tr("Confirm toggle");
-        const QString noButton = tr("Only Toggle Selected");
-        const QString yesButton = tr("Toggle Required Mods");
-
         QString message = tr("Toggling these mod(s) will cause changes to other mods.\n");
         QString details;
         if (!requiredToEnable.isEmpty()) {
@@ -476,22 +462,11 @@ bool ModFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAc
                 details += QString("\n- %1 (%2)").arg(mod->name(), mod->internalId());
             }
         }
-        message += tr("Do you want to automatically apply these related changes?\nIgnoring them may break the game.");
 
-        auto* box = CustomMessageBox::selectable(nullptr, title, message, QMessageBox::Warning,
-                                                 QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
-        box->button(QMessageBox::No)->setText(noButton);
-        box->button(QMessageBox::Yes)->setText(yesButton);
-        box->setDetailedText(details);
-
-        auto response = box->exec();
-
-        if (response == QMessageBox::Yes) {
-            toEnable |= requiredToEnable;
-            toDisable |= requiredToDisable;
-        } else if (response == QMessageBox::Cancel) {
-            return false;
-        }
+        // no one to ask: apply the related changes, since ignoring them may break the game
+        qInfo().noquote() << message << details;
+        toEnable |= requiredToEnable;
+        toDisable |= requiredToDisable;
     }
 
     auto disableStatus = ResourceFolderModel::setResourceEnabled(toList(toDisable), EnableAction::DISABLE);

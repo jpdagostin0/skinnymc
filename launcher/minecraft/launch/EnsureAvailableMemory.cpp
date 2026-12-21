@@ -19,7 +19,6 @@
 #include "EnsureAvailableMemory.h"
 
 #include "HardwareInfo.h"
-#include "ui/dialogs/CustomMessageBox.h"
 
 EnsureAvailableMemory::EnsureAvailableMemory(LaunchTask* parent, MinecraftInstance* instance) : LaunchStep(parent), m_instance(instance) {}
 
@@ -35,36 +34,19 @@ void EnsureAvailableMemory::executeTask()
             text =
                 tr("The system is under increased memory pressure.\n"
                    "This may lead to lag or slowdowns.\n"
-                   "If possible, close other applications before continuing.\n\n"
-                   "Launch anyway?");
+                   "If possible, close other applications before continuing.");
             break;
         case MacOSHardwareInfo::MemoryPressureLevel::Critical:
             text =
                 tr("Your system is under critical memory pressure.\n"
                    "This may lead to severe slowdowns, crashes or system instability.\n"
-                   "It is recommended to close other applications or restart your system.\n\n"
-                   "Launch anyway?");
+                   "It is recommended to close other applications or restart your system.");
             break;
     }
 
-    bool shouldAbort = false;
-
     if (m_instance->settings()->get("LowMemWarning").toBool()) {
-        auto* dialog = CustomMessageBox::selectable(nullptr, tr("High memory pressure"), text, QMessageBox::Icon::Warning,
-                                                    QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No,
-                                                    QMessageBox::StandardButton::No);
-
-        shouldAbort = dialog->exec() == QMessageBox::No;
+        emit logLine(text, MessageLevel::Warning);
     }
-
-    const auto message = tr("The system is under high memory pressure");
-    if (shouldAbort) {
-        emit logLine(message, MessageLevel::Fatal);
-        emitFailed(message);
-        return;
-    }
-
-    emit logLine(message, MessageLevel::Warning);
     emitSucceeded();
 #else
     const uint64_t available = HardwareInfo::availableRamMiB();
@@ -79,31 +61,14 @@ void EnsureAvailableMemory::executeTask()
     const uint64_t max = std::max(settingMin, settingMax);
 
     if (static_cast<double>(max) * 0.7 > static_cast<double>(available)) {
-        bool shouldAbort = false;
-
         if (m_instance->settings()->get("LowMemWarning").toBool()) {
-            auto* dialog = CustomMessageBox::selectable(
-                nullptr, tr("Low free memory"),
-                tr("There might not be enough free RAM to launch this instance with the current memory settings.\n\n"
-                   "Maximum allocated: %1 MiB\nFree: %2 MiB (out of %3 MiB total)\n\n"
-                   "Launch anyway? This may cause slowdowns in the game and your system.")
-                    .arg(max)
-                    .arg(available)
-                    .arg(HardwareInfo::totalRamMiB()),
-                QMessageBox::Icon::Warning, QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No,
-                QMessageBox::StandardButton::No);
-
-            shouldAbort = dialog->exec() == QMessageBox::No;
+            emit logLine(tr("There might not be enough free RAM to launch this instance with the current memory settings "
+                            "(maximum allocated: %1 MiB, free: %2 MiB out of %3 MiB total).")
+                             .arg(max)
+                             .arg(available)
+                             .arg(HardwareInfo::totalRamMiB()),
+                         MessageLevel::Warning);
         }
-
-        const auto message = tr("Not enough RAM available to launch this instance");
-        if (shouldAbort) {
-            emit logLine(message, MessageLevel::Fatal);
-            emitFailed(message);
-            return;
-        }
-
-        emit logLine(message, MessageLevel::Warning);
     }
 
     emitSucceeded();

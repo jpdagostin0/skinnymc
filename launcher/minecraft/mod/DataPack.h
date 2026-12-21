@@ -24,9 +24,7 @@
 #include "Resource.h"
 
 #include <QMutex>
-#include <QPixmapCache>
 #include <utility>
-#include "ui/Icons.h"
 
 class Version;
 
@@ -37,10 +35,7 @@ class Version;
 
 class DataPack : public Resource {
    public:
-    DataPack(QFileInfo file_info) : Resource(file_info)
-    {
-        connect(&m_iconCache, &ResourceIconCache::iconLoaded, this, &Resource::iconChanged);
-    }
+    DataPack(QFileInfo file_info) : Resource(file_info) {}
 
     /** Gets the numerical ID of the pack format. */
     int packFormat() const { return m_pack_format; }
@@ -53,12 +48,6 @@ class DataPack : public Resource {
 
     /** Thread-safe. */
     void setDescription(QString new_description);
-
-    void loadIcon() override;
-
-    QPixmap icon(QSize size) const override { return m_iconCache.icon(size); }
-
-    QIcon fallbackIcon() const override { return Icons::get("datapacks"); }
 
     bool valid() const override;
 
@@ -84,5 +73,4 @@ class DataPack : public Resource {
      */
     QString m_description;
 
-    ResourceIconCache m_iconCache;
 };

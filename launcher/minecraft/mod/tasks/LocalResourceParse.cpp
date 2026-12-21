@@ -26,7 +26,6 @@
 #include "LocalDataPackParseTask.h"
 #include "LocalModParseTask.h"
 #include "LocalShaderPackParseTask.h"
-#include "LocalTexturePackParseTask.h"
 #include "LocalWorldSaveParseTask.h"
 #include "modplatform/ResourceType.h"
 
@@ -41,9 +40,6 @@ ModPlatform::ResourceType identify(QFileInfo file)
         } else if (DataPackUtils::validateResourcePack(file)) {
             qDebug() << file.fileName() << "is a resource pack";
             return ModPlatform::ResourceType::ResourcePack;
-        } else if (TexturePackUtils::validate(file)) {
-            qDebug() << file.fileName() << "is a pre 1.6 texture pack";
-            return ModPlatform::ResourceType::TexturePack;
         } else if (DataPackUtils::validate(file)) {
             qDebug() << file.fileName() << "is a data pack";
             return ModPlatform::ResourceType::DataPack;

@@ -3,7 +3,6 @@
   stdenv,
   cmake,
   ftxui,
-  md4c,
   jdk17,
   kdePackages,
   libnbtplusplus,
@@ -14,6 +13,10 @@
   tomlplusplus,
   zlib,
   libarchive,
+
+  # The Nix sandbox has no network, so the build can't fetch a CurseForge key itself.
+  # Without one, CurseForge is disabled unless FlameKeyOverride is set in skinnymc.cfg.
+  curseforgeApiKey ? "",
 }:
 
 let
@@ -59,12 +62,6 @@ stdenv.mkDerivation {
     ln -s ${libnbtplusplus} source/libraries/libnbtplusplus
   '';
 
-  # Ensure that instance shortcuts point to our final wrapper, rather than this unwrapped version
-  postPatch = ''
-    substituteInPlace launcher/minecraft/ShortcutUtils.cpp \
-      --replace-fail 'QApplication::applicationFilePath()' 'QProcessEnvironment::systemEnvironment().value("NIX_LAUNCHER_WRAPPER", "${placeholder "out"}/bin/skinnymc")'
-  '';
-
   nativeBuildInputs = [
     cmake
     ninja
@@ -77,7 +74,6 @@ stdenv.mkDerivation {
   buildInputs = [
     kdePackages.qtbase
     ftxui
-    md4c
     libarchive
     tomlplusplus
     zlib
@@ -86,6 +82,8 @@ stdenv.mkDerivation {
   cmakeFlags = [
     # downstream branding
     (lib.cmakeFeature "Launcher_BUILD_PLATFORM" "nixpkgs")
+    (lib.cmakeBool "Launcher_FETCH_CURSEFORGE_API_KEY" false)
+    (lib.cmakeFeature "Launcher_CURSEFORGE_API_KEY" curseforgeApiKey)
   ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     # we wrap our binary manually
@@ -101,7 +99,7 @@ stdenv.mkDerivation {
     description = "Small Minecraft launcher (slimmed-down Prism Launcher fork)";
     longDescription = ''
       Keeps multiple, separate instances of Minecraft (each with their own
-      mods, resource packs, saves, etc) with a minimal GUI and a terminal UI.
+      mods, resource packs, saves, etc) from the terminal.
     '';
     homepage = "https://github.com/jpdagostin0/skinnymc";
     license = lib.licenses.gpl3Only;

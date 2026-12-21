@@ -35,6 +35,9 @@
 
 #include "FlameInstanceCreationTask.h"
 
+#include <QCryptographicHash>
+#include <QStandardPaths>
+
 #include "QObjectPtr.h"
 #include "minecraft/mod/tasks/LocalResourceUpdateTask.h"
 #include "modplatform/flame/FileResolvingTask.h"
@@ -55,8 +58,6 @@
 #include "settings/INISettingsObject.h"
 
 #include "tasks/ConcurrentTask.h"
-#include "ui/dialogs/BlockedModsDialog.h"
-#include "ui/dialogs/CustomMessageBox.h"
 
 #include <QDebug>
 #include <QFileInfo>
@@ -69,8 +70,6 @@
 #include "minecraft/World.h"
 #include "minecraft/mod/tasks/LocalResourceParse.h"
 #include "net/ApiRequest.h"
-#include "ui/dialogs/UntrustedModsDialog.h"
-#include "ui/pages/modplatform/OptionalModDialog.h"
 
 bool FlameCreationTask::abort()
 {
@@ -127,7 +126,7 @@ void FlameCreationTask::executeTask()
     auto versionStr = !versionId.isEmpty() ? tr(" (version %1)").arg(versionId) : "";
 
     if (shouldConfirmUpdate()) {
-        auto shouldUpdate = askIfShouldUpdate(m_parent, versionStr);
+        auto shouldUpdate = this->shouldUpdate();
         if (shouldUpdate == ShouldUpdate::SkipUpdating) {
             createInstance();
             return;
@@ -156,13 +155,7 @@ void FlameCreationTask::executeTask()
 
     auto warnUser = [this, createInst](const QString& title,
                                        const QString& text) {  // We don't have an old index file, so we may duplicate stuff!
-        auto* dialog = CustomMessageBox::selectable(m_parent, title, text, QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
-
-        if (dialog->exec() == QDialog::DialogCode::Rejected) {
-            emitAborted();
-            return;
-        }
-
+        qWarning().noquote() << title << text;
         createInst();
     };
 
@@ -204,7 +197,7 @@ void FlameCreationTask::executeTask()
         // FIXME: We may want to do something about disabled mods.
         auto oldOverrides = Override::readOverrides("overrides", oldIndexFolder);
         for (const auto& entry : oldOverrides) {
-            scheduleToDelete(m_parent, oldMinecraftDir, entry);
+            scheduleToDelete(oldMinecraftDir, entry);
         }
 
         // Remove remaining old files (we need to do an API request to know which ids are which files...)
@@ -249,7 +242,7 @@ void FlameCreationTask::executeTask()
                             }
 
                             const QString relativePath(FS::PathCombine(file.targetFolder, file.version.fileName));
-                            scheduleToDelete(m_parent, oldMinecraftDir, relativePath, true);
+                            scheduleToDelete(oldMinecraftDir, relativePath, true);
                         }
 
                         createInst();
@@ -318,10 +311,10 @@ void FlameCreationTask::setManagedPack(BaseInstance* instance)
     }
 }
 
-bool FlameCreationTask::promptForUntrustedMods()
+void FlameCreationTask::warnAboutUntrustedMods()
 {
     if (m_trustedSource) {
-        return true;
+        return;
     }
 
     QStringList untrustedMods;
@@ -337,11 +330,10 @@ bool FlameCreationTask::promptForUntrustedMods()
     }
 
     if (untrustedMods.empty()) {
-        return true;
+        return;
     }
 
-    UntrustedModsDialog dialog{ untrustedMods, m_parent };
-    return dialog.exec() == QDialog::Accepted;
+    qWarning() << "This modpack ships mods that weren't downloaded from CurseForge; make sure you trust its source:" << untrustedMods;
 }
 
 void FlameCreationTask::createInstance()
@@ -385,10 +377,7 @@ void FlameCreationTask::createInstance()
         }
     }
 
-    if (!promptForUntrustedMods()) {
-        emitAborted();
-        return;
-    }
+    warnAboutUntrustedMods();
 
     ModLoaderType selectedLoader{};
     QString loaderVersion;
@@ -575,15 +564,8 @@ void FlameCreationTask::idResolverSucceeded()
         }
     }
 
-    if (!optionalFiles.empty()) {
-        OptionalModDialog optionalModDialog(m_parent, optionalFiles);
-        if (optionalModDialog.exec() == QDialog::Rejected) {
-            emitAborted();
-            return;
-        }
-
-        m_selectedOptionalMods = optionalModDialog.getResult();
-    }
+    // optional mods are installed by default
+    m_selectedOptionalMods = optionalFiles;
 
     // first check for blocked mods
     QList<BlockedMod> blockedMods;
@@ -599,8 +581,7 @@ void FlameCreationTask::idResolverSucceeded()
             blockedMod.name = result.version.fileName;
             blockedMod.websiteUrl = QString("%1/download/%2").arg(result.pack.websiteUrl, QString::number(result.fileId));
             blockedMod.hash = result.version.hash;
-            blockedMod.matched = false;
-            blockedMod.localPath = "";
+            blockedMod.hashType = result.version.hashType;
             blockedMod.targetFolder = result.targetFolder;
             auto fileName = result.version.fileName;
             fileName = FS::RemoveInvalidPathChars(fileName);
@@ -613,27 +594,44 @@ void FlameCreationTask::idResolverSucceeded()
         }
     }
     if (anyBlocked) {
-        qWarning() << "Blocked mods found, displaying mod list";
-
-        BlockedModsDialog messageDialog(m_parent, tr("Blocked mods found"),
-                                        tr("The following files are not available for download in third party launchers.<br/>"
-                                           "You will need to manually download them and add them to the instance."),
-                                        blockedMods);
-
-        messageDialog.setModal(true);
-
-        if (messageDialog.exec() != 0) {
-            qDebug() << "Post dialog blocked mods list:" << blockedMods;
-            copyBlockedMods(blockedMods);
-            setupDownloadJob();
-        } else {
+        if (!findBlockedMods(blockedMods)) {
+            QStringList missing;
+            for (const auto& mod : blockedMods) {
+                if (mod.localPath.isEmpty() && !mod.disabled) {
+                    missing << QString("%1\n    %2").arg(mod.name, mod.websiteUrl);
+                }
+            }
             m_modIdResolver.reset();
-            emitAborted();
+            emitFailed(tr("These files are not available for download in third party launchers. Download them into %1 and import again:\n%2")
+                           .arg(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), missing.join("\n")));
             return;
         }
+        copyBlockedMods(blockedMods);
+        setupDownloadJob();
     } else {
         setupDownloadJob();
     }
+}
+
+bool FlameCreationTask::findBlockedMods(QList<BlockedMod>& blockedMods) const
+{
+    const QDir downloads(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+    bool allFound = true;
+    for (auto& mod : blockedMods) {
+        const QString candidate = downloads.absoluteFilePath(mod.name);
+        bool ok = QFileInfo(candidate).isFile();
+        if (ok && mod.hashType == "sha1" && !mod.hash.isEmpty()) {
+            QFile file(candidate);
+            QCryptographicHash sha1(QCryptographicHash::Sha1);
+            ok = file.open(QIODevice::ReadOnly) && sha1.addData(&file) && sha1.result().toHex() == mod.hash.toLower().toLatin1();
+        }
+        if (ok) {
+            mod.localPath = candidate;
+        } else if (!mod.disabled) {
+            allFound = false;
+        }
+    }
+    return allFound;
 }
 
 void FlameCreationTask::setupDownloadJob()
@@ -694,7 +692,7 @@ void FlameCreationTask::copyBlockedMods(const QList<BlockedMod>& blockedMods)
     const auto total = blockedMods.length();
     setProgress(i, static_cast<int>(total));
     for (const auto& mod : blockedMods) {
-        if (!mod.matched) {
+        if (mod.localPath.isEmpty()) {
             qDebug() << mod.name << "was not matched to a local file, skipping copy";
             continue;
         }
@@ -708,14 +706,8 @@ void FlameCreationTask::copyBlockedMods(const QList<BlockedMod>& blockedMods)
 
         qDebug() << "Will try to copy" << mod.localPath << "to" << destPath;
 
-        if (mod.move) {
-            if (!FS::move(mod.localPath, destPath)) {
-                qDebug() << "Move of" << mod.localPath << "to" << destPath << "Failed";
-            }
-        } else {
-            if (!FS::copy(mod.localPath, destPath)()) {
-                qDebug() << "Copy of" << mod.localPath << "to" << destPath << "Failed";
-            }
+        if (!FS::copy(mod.localPath, destPath)()) {
+            qDebug() << "Copy of" << mod.localPath << "to" << destPath << "Failed";
         }
 
         i++;

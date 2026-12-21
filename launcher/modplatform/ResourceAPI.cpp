@@ -161,11 +161,9 @@ Task::Ptr ResourceAPI::getDependencyVersion(const DependencySearchArgs& args, co
     return netJob;
 }
 
-std::pair<NetJob::Ptr, ModPlatform::IndexedPack*> ResourceAPI::getProjectTask(const QString& addonId, bool loadExtra, bool askRetry) const
+std::pair<NetJob::Ptr, ModPlatform::IndexedPack*> ResourceAPI::getProjectTask(const QString& addonId, bool loadExtra) const
 {
     auto netJob = makeShared<NetJob>(QString("%1::GetProject").arg(addonId), APPLICATION->network());
-    netJob->setAskRetry(askRetry);
-
     auto spec = getProject(addonId);
     auto [action, response] = Net::RPC::make<ModPlatform::IndexedPack>(spec);
     netJob->addNetAction(action);

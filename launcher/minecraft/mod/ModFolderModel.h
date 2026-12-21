@@ -96,7 +96,6 @@ class ModFolderModel : public ResourceFolderModel {
     QStringList requiresList(const QString& id) const;
     QStringList requiredByList(const QString& id) const;
 
-    bool supportsImage() const override { return true; }
 
     RESOURCE_HELPERS(Mod)
 

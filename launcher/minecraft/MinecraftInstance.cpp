@@ -36,7 +36,6 @@
  */
 
 #include "MinecraftInstance.h"
-#include "ui/Icons.h"
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -51,7 +50,6 @@
 #include "launch/TaskStepWrapper.h"
 #include "launch/steps/CheckJava.h"
 #include "launch/steps/LookupServerAddress.h"
-#include "launch/steps/QuitAfterGameStop.h"
 #include "launch/steps/TextPrint.h"
 
 #include "minecraft/auth/AccountList.h"
@@ -80,7 +78,6 @@
 #include "mod/ModFolderModel.h"
 #include "mod/ResourcePackFolderModel.h"
 #include "mod/ShaderPackFolderModel.h"
-#include "mod/TexturePackFolderModel.h"
 #include "mod/DataPackFolderModel.h"
 
 #include "WorldList.h"
@@ -90,11 +87,7 @@
 #include "PackProfile.h"
 
 
-#include <QActionGroup>
-#include <QMainWindow>
-#include <QScreen>
 #include <QStandardPaths>
-#include <QWindow>
 #include <memory>
 
 #ifdef Q_OS_LINUX
@@ -171,11 +164,6 @@ void MinecraftInstance::loadSpecificSettings()
         m_settings->registerOverride(global_settings->getSetting("MaxMemAlloc"), memorySetting);
         m_settings->registerOverride(global_settings->getSetting("LowMemWarning"), memorySetting);
 
-        // Miscellaneous
-        auto miscellaneousOverride = m_settings->registerSetting("OverrideMiscellaneous", false);
-        m_settings->registerOverride(global_settings->getSetting("CloseAfterLaunch"), miscellaneousOverride);
-        m_settings->registerOverride(global_settings->getSetting("QuitAfterGameStop"), miscellaneousOverride);
-
         if (m_settings->get("InstanceType").toString() != "OneSix") {
             m_settings->set("InstanceType", "OneSix");
         }
@@ -229,39 +217,6 @@ QSet<QString> MinecraftInstance::traits() const
         return { "version-incomplete" };
     }
     return profile->getTraits();
-}
-
-// FIXME: move UI code out of MinecraftInstance
-void MinecraftInstance::populateLaunchMenu(QMenu* menu)
-{
-    QAction* normalLaunch = menu->addAction(tr("&Launch"));
-    normalLaunch->setShortcut(QKeySequence::Open);
-    QAction* normalLaunchOffline = menu->addAction(tr("Launch &Offline"));
-    normalLaunchOffline->setShortcut(QKeySequence(tr("Ctrl+Shift+O")));
-    QAction* normalLaunchDemo = menu->addAction(tr("Launch &Demo"));
-    normalLaunchDemo->setShortcut(QKeySequence(tr("Ctrl+Alt+O")));
-
-    normalLaunchDemo->setEnabled(supportsDemo());
-
-    connect(normalLaunch, &QAction::triggered, this, [this] { APPLICATION->launch(this); });
-    connect(normalLaunchOffline, &QAction::triggered, this, [this] { APPLICATION->launch(this, LaunchMode::Offline); });
-    connect(normalLaunchDemo, &QAction::triggered, this, [this] { APPLICATION->launch(this, LaunchMode::Demo); });
-
-    auto accounts = APPLICATION->accounts();
-    if (accounts->count() > 1) {
-        QMenu* launchAsMenu = menu->addMenu(tr("Launch &As"));
-        for (int i = 0; i < accounts->count(); i++) {
-            MinecraftAccountPtr account = accounts->at(i);
-            QAction* action = launchAsMenu->addAction(account->displayName());
-            if (auto face = account->getFace(); !face.isNull()) {
-                action->setIcon(face);
-            } else {
-                action->setIcon(Icons::get("noaccount"));
-            }
-            connect(action, &QAction::triggered, this,
-                    [this, account] { APPLICATION->launch(this, LaunchMode::Normal, nullptr, account); });
-        }
-    }
 }
 
 QString MinecraftInstance::gameRoot() const
@@ -329,11 +284,6 @@ QString MinecraftInstance::dataPacksDir()
 QString MinecraftInstance::resourcePacksDir() const
 {
     return FS::PathCombine(gameRoot(), "resourcepacks");
-}
-
-QString MinecraftInstance::texturePacksDir() const
-{
-    return FS::PathCombine(gameRoot(), "texturepacks");
 }
 
 QString MinecraftInstance::shaderPacksDir() const
@@ -618,25 +568,7 @@ QString MinecraftInstance::createLaunchScript(AuthSessionPtr session, MinecraftT
     {
         QString windowParams;
         if (settings()->get("LaunchMaximized").toBool()) {
-            // FIXME doesn't support maximisation
-            if (!isLegacy()) {
-                auto screen = QGuiApplication::primaryScreen();
-                auto screenGeometry = screen->availableSize();
-
-                // small hack to get the widow decorations
-                for (auto w : QApplication::topLevelWidgets()) {
-                    auto mainWindow = qobject_cast<QMainWindow*>(w);
-                    if (mainWindow) {
-                        auto m = mainWindow->windowHandle()->frameMargins();
-                        screenGeometry = screenGeometry.shrunkBy(m);
-                        break;
-                    }
-                }
-
-                windowParams = QString("%1x%2").arg(screenGeometry.width()).arg(screenGeometry.height());
-            } else {
-                windowParams = "maximized";
-            }
+            windowParams = "maximized";
         } else {
             windowParams =
                 QString("%1x%2").arg(settings()->get("MinecraftWinWidth").toInt()).arg(settings()->get("MinecraftWinHeight").toInt());
@@ -957,9 +889,6 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     if (session) {
         process->setCensorFilter(createCensorFilterFromSession(session));
     }
-    if (m_settings->get("QuitAfterGameStop").toBool()) {
-        process->appendStep(makeShared<QuitAfterGameStop>(pptr));
-    }
     m_launchProcess = std::move(process);
     emit launchTaskChanged(m_launchProcess.get());
     return m_launchProcess.get();
@@ -997,15 +926,6 @@ ResourcePackFolderModel* MinecraftInstance::resourcePackList()
     return m_resource_pack_list.get();
 }
 
-TexturePackFolderModel* MinecraftInstance::texturePackList()
-{
-    if (!m_texture_pack_list) {
-        bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_texture_pack_list.reset(new TexturePackFolderModel(texturePacksDir(), this, is_indexed, true));
-    }
-    return m_texture_pack_list.get();
-}
-
 ShaderPackFolderModel* MinecraftInstance::shaderPackList()
 {
     if (!m_shader_pack_list) {
@@ -1026,7 +946,7 @@ DataPackFolderModel* MinecraftInstance::dataPackList()
 
 QList<ResourceFolderModel*> MinecraftInstance::resourceLists()
 {
-    return { loaderModList(), coreModList(), resourcePackList(), texturePackList(), shaderPackList(), dataPackList() };
+    return { loaderModList(), coreModList(), resourcePackList(), shaderPackList(), dataPackList() };
 }
 
 WorldList* MinecraftInstance::worldList()

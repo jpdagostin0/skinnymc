@@ -556,20 +556,6 @@ QVariant PackProfile::data(const QModelIndex& index, int role) const
                     return {};
             }
         }
-        case Qt::DecorationRole: {
-            if (column == NameColumn) {
-                auto severity = patch->getProblemSeverity();
-                switch (severity) {
-                    case ProblemSeverity::Warning:
-                        return "warning";
-                    case ProblemSeverity::Error:
-                        return "error";
-                    default:
-                        return {};
-                }
-            }
-            return {};
-        }
         default:
             break;
     }

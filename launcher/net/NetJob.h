@@ -61,24 +61,20 @@ class NetJob : public ConcurrentTask {
 
     auto getFailedActions() -> QList<Net::Request*>;
     auto getFailedFiles() -> QList<QString>;
-    void setAskRetry(bool askRetry);
 
    public slots:
     // Qt can't handle auto at the start for some reason?
     bool abort() override;
 
    protected slots:
-    void emitFailed(QString reason) override;
     void executeNextSubTask() override;
 
    protected:
     void updateState() override;
-    bool isOnline();
 
    private:
     QNetworkAccessManager* m_network;
 
     int m_try = 1;
     int m_maxTries = 3;
-    bool m_askRetry = true;
 };

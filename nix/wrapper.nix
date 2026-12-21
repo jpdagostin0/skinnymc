@@ -7,7 +7,6 @@
   jdk21,
   jdk25,
   jdk8,
-  kdePackages,
   lib,
   libGL,
   libX11,
@@ -19,6 +18,7 @@
   libjack2,
   libpulseaudio,
   libusb1,
+  makeWrapper,
   mesa-demos,
   openal,
   pciutils,
@@ -30,7 +30,6 @@
   udev,
   vulkan-loader,
   wayland,
-  wrapGAppsHook3,
   xrandr,
 
   additionalLibs ? [ ],
@@ -57,34 +56,18 @@ let
   skinnymc' = skinnymc-unwrapped;
 in
 
-symlinkJoin {
+symlinkJoin rec {
   name = "skinnymc-${skinnymc'.version}";
 
   paths = [ skinnymc' ];
 
-  nativeBuildInputs = [
-    kdePackages.wrapQtAppsHook
-    wrapGAppsHook3
-  ];
-
-  buildInputs = [
-    kdePackages.qtbase
-    kdePackages.qtimageformats
-    kdePackages.qtsvg
-  ]
-  ++ lib.optional (
-    lib.versionAtLeast kdePackages.qtbase.version "6" && stdenv.hostPlatform.isLinux
-  ) kdePackages.qtwayland;
+  nativeBuildInputs = [ makeWrapper ];
 
   postBuild = ''
-    # Required for org.gtk.Settings.FileChooser
-    gappsWrapperArgsHook
-    qtWrapperArgs+=("''${gappsWrapperArgs[@]}")
-
-    wrapQtAppsHook
+    wrapProgram $out/bin/skinnymc ${lib.escapeShellArgs wrapperArgs}
   '';
 
-  qtWrapperArgs =
+  wrapperArgs =
     let
       runtimeLibs = [
         (lib.getLib stdenv.cc.cc)
@@ -126,12 +109,19 @@ symlinkJoin {
 
     in
     [
-      "--set NIX_LAUNCHER_WRAPPER ${placeholder "out"}/bin/skinnymc"
-      "--prefix SKINNYMC_JAVA_PATHS : ${lib.makeSearchPath "bin/java" jdks}"
+      "--prefix"
+      "SKINNYMC_JAVA_PATHS"
+      ":"
+      (lib.makeSearchPath "bin/java" jdks)
     ]
     ++ lib.optionals stdenv.hostPlatform.isLinux [
-      "--set LD_LIBRARY_PATH ${addDriverRunpath.driverLink}/lib:${lib.makeLibraryPath runtimeLibs}"
-      "--prefix PATH : ${lib.makeBinPath runtimePrograms}"
+      "--set"
+      "LD_LIBRARY_PATH"
+      "${addDriverRunpath.driverLink}/lib:${lib.makeLibraryPath runtimeLibs}"
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath runtimePrograms)
     ];
 
   meta = {

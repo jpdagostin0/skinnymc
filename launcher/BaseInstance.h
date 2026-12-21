@@ -40,7 +40,6 @@
 #include <QDataStream>
 #include <QDateTime>
 #include <QList>
-#include <QMenu>
 #include <QObject>
 #include <QProcess>
 #include <QSet>
@@ -55,9 +54,7 @@
 #include "tasks/Task.h"
 
 class BaseInstance;
-class InstanceWindow;
 class LaunchTask;
-class LaunchController;
 class QDir;
 
 /// Shortcut saving target representations
@@ -183,14 +180,6 @@ class BaseInstance : public QObject {
     /// returns the current launch task (if any)
     LaunchTask* getLaunchTask();
 
-    LaunchController* launchController() { return m_launchController.get(); }
-
-    void setLaunchController(std::unique_ptr<LaunchController> controller);
-
-    InstanceWindow* window() { return m_window; }
-
-    void setWindow(InstanceWindow* window) { m_window = window; }
-
     /*!
      * Create envrironment variables for running the instance
      */
@@ -233,7 +222,6 @@ class BaseInstance : public QObject {
     virtual bool canEdit() const = 0;
     virtual bool canExport() const = 0;
 
-    virtual void populateLaunchMenu(QMenu* menu) = 0;
 
     bool reloadSettings();
 
@@ -288,8 +276,6 @@ class BaseInstance : public QObject {
     SettingsObject* m_globalSettings;
     bool m_specificSettingsLoaded = false;
 
-    std::unique_ptr<LaunchController> m_launchController;
-    InstanceWindow* m_window = nullptr;
 };
 
 Q_DECLARE_METATYPE(shared_qobject_ptr<BaseInstance>)

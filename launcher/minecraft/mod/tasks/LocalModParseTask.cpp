@@ -659,33 +659,6 @@ bool validate(QFileInfo file)
     return ModUtils::process(mod) && mod.valid();
 }
 
-QPixmap loadIconFile(ResourceType type, const QString& path, const QString& iconPath)
-{
-    auto pngInvalid = [&path](const QString& reason) {
-        qWarning() << "Mod at" << path << "does not have a valid icon:" << reason;
-        return QPixmap();
-    };
-
-    switch (type) {
-        case ResourceType::ZIPFILE: {
-            MMCZip::ArchiveReader zip(path);
-            if (auto dataRes = zip.readFile(iconPath); dataRes) {
-                QPixmap result;
-                if (!result.loadFromData(dataRes.value())) {
-                    return pngInvalid("invalid png image");  // icon png invalid
-                }
-                return result;
-            }
-            return pngInvalid("Failed to set '" + iconPath + "' as current file in zip archive");  // could not set icon as current file.
-        }
-        case ResourceType::LITEMOD: {
-            return pngInvalid("litemods do not have icons");  // can lightmods even have icons?
-        }
-        default:
-            return pngInvalid("Invalid type for mod, can not load icon.");
-    }
-}
-
 }  // namespace ModUtils
 
 LocalModParseTask::LocalModParseTask(int token, ResourceType type, const QFileInfo& modFile)

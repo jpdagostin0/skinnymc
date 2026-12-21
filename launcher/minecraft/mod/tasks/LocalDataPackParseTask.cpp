@@ -224,53 +224,6 @@ QString processComponent(const QJsonValue& value, bool strikethrough, bool under
     return {};
 }
 
-QPixmap processPackPNG(ResourceType type, const QString& path)
-{
-    auto png_invalid = [&path]() {
-        qWarning() << "Data pack at" << path << "does not have a valid pack.png";
-        return QPixmap();
-    };
-
-    switch (type) {
-        case ResourceType::FOLDER: {
-            QFileInfo image_file_info(FS::PathCombine(path, "pack.png"));
-            if (image_file_info.exists() && image_file_info.isFile()) {
-                QFile pack_png_file(image_file_info.filePath());
-                if (!pack_png_file.open(QIODevice::ReadOnly))
-                    return png_invalid();  // can't open pack.png file
-
-                auto data = pack_png_file.readAll();
-
-                QPixmap result;
-                if (!result.loadFromData(data)) {
-                    return png_invalid();
-                }
-
-                return result;
-            }
-
-            return png_invalid();  // pack.png does not exists or is not a valid file.
-        }
-        case ResourceType::ZIPFILE: {
-            MMCZip::ArchiveReader zip(path);
-            auto dataRes = zip.readFile("pack.png");
-            if (!dataRes.has_value()) {
-                return png_invalid();
-            }
-
-            QPixmap result;
-            if (!result.loadFromData(dataRes.value())) {
-                return png_invalid();  // pack.png invalid
-            }
-
-            return result;
-        }
-        default:
-            qWarning() << "Invalid type for data pack parse task!";
-            return {};
-    }
-}
-
 bool validate(QFileInfo file)
 {
     DataPack dp{ file };

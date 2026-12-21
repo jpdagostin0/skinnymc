@@ -8,8 +8,8 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/auth/AuthSession.h"
 
-HeadlessLaunch::HeadlessLaunch(MinecraftInstance* instance, MinecraftAccountPtr account, QObject* parent)
-    : QObject(parent), m_instance(instance), m_account(std::move(account))
+HeadlessLaunch::HeadlessLaunch(MinecraftInstance* instance, MinecraftAccountPtr account, MinecraftTarget::Ptr target, QObject* parent)
+    : QObject(parent), m_instance(instance), m_account(std::move(account)), m_target(std::move(target))
 {}
 
 bool HeadlessLaunch::start(QString* error)
@@ -26,8 +26,12 @@ bool HeadlessLaunch::start(QString* error)
     auto session = std::make_shared<AuthSession>();
     session->launchMode = LaunchMode::Normal;
     m_account->fillSession(session);
+    if (!m_offlineName.isEmpty()) {
+        session->MakeOffline(m_offlineName);
+        session->uuid = MinecraftAccount::uuidFromUsername(m_offlineName).toString(QUuid::Id128);
+    }
 
-    m_task = m_instance->createLaunchTask(session, nullptr);
+    m_task = m_instance->createLaunchTask(session, m_target);
     if (!m_task) {
         *error = tr("Couldn't instantiate a launcher.");
         return false;

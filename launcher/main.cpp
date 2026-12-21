@@ -33,11 +33,6 @@
  *      limitations under the License.
  */
 
-#include <QPixmapCache>
-#include <algorithm>
-#include <cstring>
-#include <iostream>
-
 #include "Application.h"
 
 #if defined Q_OS_WIN32
@@ -51,34 +46,11 @@ int main(int argc, char* argv[])
     console::WindowsConsoleGuard _consoleGuard;
 #endif
 
-    QPixmapCache::setCacheLimit(1024 * 20);
-
-    // The terminal interface still runs a QApplication, just without a display.
-    const bool tui = std::any_of(argv + 1, argv + argc, [](const char* arg) { return std::strcmp(arg, "--tui") == 0; });
-    const bool hadPlatform = qEnvironmentVariableIsSet("QT_QPA_PLATFORM");
-    const QByteArray platform = qgetenv("QT_QPA_PLATFORM");
-    if (tui) {
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-    }
-
-    // initialize Qt
     Application app(argc, argv);
-
-    // don't hand the offscreen platform down to the game
-    if (tui) {
-        if (hadPlatform) {
-            qputenv("QT_QPA_PLATFORM", platform);
-        } else {
-            qunsetenv("QT_QPA_PLATFORM");
-        }
-    }
     switch (app.status()) {
         case Application::StartingUp:
-        case Application::Initialized: {
-            Q_INIT_RESOURCE(skinnymc);
-
+        case Application::Initialized:
             return app.exec();
-        }
         case Application::Failed:
             return 1;
         case Application::Succeeded:

@@ -32,7 +32,6 @@ class ModrinthCreationTask final : public InstanceTask {
     ModrinthCreationTask(const QString& stagingPath,
                          bool trustedSource,
                          SettingsObject* globalSettings,
-                         QWidget* parent,
                          QString id,
                          QString versionId = {},
                          QString originalInstanceId = {});
@@ -52,10 +51,9 @@ class ModrinthCreationTask final : public InstanceTask {
     void ensureMetaLoop();
     void setManagedPack(BaseInstance* instance);
 
-    [[nodiscard]] bool promptForUntrustedMods();
+    void warnAboutUntrustedMods();
 
    private:
-    QWidget* m_parent = nullptr;
     bool m_trustedSource;
 
     QString m_minecraftVersion;

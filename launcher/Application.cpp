@@ -43,78 +43,41 @@
 #include "Application.h"
 #include "BuildConfig.h"
 
-#include "DataMigrationTask.h"
+#include "InstanceList.h"
 #include "Json.h"
 #include "java/JavaInstallList.h"
-#include "tasks/Task.h"
-#include "ui/InstanceWindow.h"
-#include "ui/MainWindow.h"
-#include "ui/ToolTipFilter.h"
-
-#include "ui/dialogs/ProgressDialog.h"
-
-#include "ui/pages/BasePageProvider.h"
-#include "ui/pages/global/APIPage.h"
-#include "ui/pages/global/AccountListPage.h"
-#include "ui/pages/global/JavaPage.h"
-#include "ui/pages/global/LauncherPage.h"
-#include "ui/pages/global/MinecraftPage.h"
-#include "ui/pages/global/ProxyPage.h"
-
-#include "ui/setupwizard/AutoJavaWizardPage.h"
-#include "ui/setupwizard/JavaWizardPage.h"
-#include "ui/setupwizard/SetupWizard.h"
-
-#include "ui/dialogs/CustomMessageBox.h"
-
-#include "ui/pagedialog/PageDialog.h"
-
-#include "ui/themes/ThemeManager.h"
-
+#include "launch/LogModel.h"
+#include "meta/Index.h"
+#include "minecraft/auth/AccountList.h"
+#include "net/HttpMetaCache.h"
+#include "settings/INISettingsObject.h"
+#include "settings/Setting.h"
+#include "tui/Cli.h"
 #include "tui/Tui.h"
-
-#include "ApplicationMessage.h"
 
 #include <algorithm>
 #include <iostream>
 #include <memory>
 #include <mutex>
 
-#include <QAccessible>
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
-#include <QFileOpenEvent>
-#include <QIcon>
-#include <QLibraryInfo>
 #include <QList>
+#include <QLoggingCategory>
 #include <QNetworkAccessManager>
+#include <QNetworkProxy>
+#include <QNetworkProxyFactory>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QStringList>
-#include <QStringLiteral>
-#include <QStyle>
-#include <QStyleFactory>
-#include <QStyleHints>
-#include <QWindow>
-#include <utility>
-
-#include "InstanceList.h"
-
-#include <minecraft/auth/AccountList.h>
-#include "net/HttpMetaCache.h"
-
-
-
-#include "settings/INISettingsObject.h"
-#include "settings/Setting.h"
-
-#include "meta/Index.h"
+#include <QTimer>
 
 #include <DesktopServices.h>
 #include <FileSystem.h>
 #include <LocalPeer.h>
 
-#include <stdlib.h>
 #include "SysInfo.h"
 
 #if defined(Q_OS_LINUX)
@@ -134,10 +97,6 @@
 
 static const QLatin1String g_liveCheckFile("live.check");
 
-static bool isANSIColorConsole;
-// the terminal interface owns the terminal, so log output only goes to the log file
-static bool s_quietConsole = false;
-
 static const QString g_defaultLogFormat = QStringLiteral(
     "%{time process}"
     " "
@@ -152,59 +111,13 @@ static const QString g_defaultLogFormat = QStringLiteral(
     " "
     "(%{function}:%{line})");
 
-#define ansi_reset "\x1b[0m"
-#define ansi_bold "\x1b[1m"
-#define ansi_reset_bold "\x1b[22m"
-#define ansi_faint "\x1b[2m"
-#define ansi_italic "\x1b[3m"
-#define ansi_red_fg "\x1b[31m"
-#define ansi_green_fg "\x1b[32m"
-#define ansi_yellow_fg "\x1b[33m"
-#define ansi_blue_fg "\x1b[34m"
-#define ansi_purple_fg "\x1b[35m"
-#define ansi_inverse "\x1b[7m"
-
-// clang-format off
-static const QString g_ansiLogFormat = QStringLiteral(
-    ansi_faint "%{time process}" ansi_reset
-    " "
-    "%{if-debug}" ansi_bold ansi_green_fg "D:" ansi_reset "%{endif}"
-    "%{if-info}" ansi_bold ansi_blue_fg "I:" ansi_reset "%{endif}"
-    "%{if-warning}" ansi_bold ansi_yellow_fg "W:" ansi_reset_bold "%{endif}"
-    "%{if-critical}" ansi_bold ansi_red_fg "C:" ansi_reset_bold "%{endif}"
-    "%{if-fatal}" ansi_bold ansi_inverse ansi_red_fg "F:" ansi_reset_bold "%{endif}"
-    " "
-    "%{if-category}" ansi_bold "[%{category}]" ansi_reset_bold " %{endif}"
-    "%{message}"
-    " "
-    ansi_reset ansi_faint "(%{function}:%{line})" ansi_reset
-);
-// clang-format on
-
-#undef ansi_inverse
-#undef ansi_purple_fg
-#undef ansi_blue_fg
-#undef ansi_yellow_fg
-#undef ansi_green_fg
-#undef ansi_red_fg
-#undef ansi_italic
-#undef ansi_faint
-#undef ansi_bold
-#undef ansi_reset_bold
-#undef ansi_reset
-
 namespace {
 
-/** This is used so that we can output to the log file in addition to the CLI. */
+/** The terminal belongs to the interface, so launcher logging only goes to the log file. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
     static std::mutex s_loggerMutex;
     const std::lock_guard<std::mutex> lock(s_loggerMutex);  // synchronized, QFile logFile is not thread-safe
-
-    if (isANSIColorConsole) {
-        // ensure default is set for log file
-        qSetMessagePattern(g_defaultLogFormat);
-    }
 
     QString out = qFormatLogMessage(type, context, msg);
     if (APPLICATION->logModel) {
@@ -214,38 +127,16 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
     out += QChar::LineFeed;
     APPLICATION->logFile->write(out.toUtf8());
     APPLICATION->logFile->flush();
-
-    if (isANSIColorConsole) {
-        // format ansi for console;
-        qSetMessagePattern(g_ansiLogFormat);
-        out = qFormatLogMessage(type, context, msg);
-        out += QChar::LineFeed;
-    }
-
-    if (s_quietConsole) {
-        return;
-    }
-    QTextStream(stderr) << out.toLocal8Bit();
-    fflush(stderr);
 }
 
 }  // namespace
 
-Application::Application(int& argc, char** argv) : QApplication(argc, argv)
+Application::Application(int& argc, char** argv) : QCoreApplication(argc, argv)
 {
-    if (console::isConsole()) {
-        isANSIColorConsole = true;
-    }
-
     setOrganizationName(BuildConfig.LAUNCHER_NAME);
     setOrganizationDomain(BuildConfig.LAUNCHER_DOMAIN);
     setApplicationName(BuildConfig.LAUNCHER_NAME);
-    setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
-    setDesktopFileName(BuildConfig.LAUNCHER_APPID);
-
-    // Don't quit on hiding the last window
-    Application::setQuitOnLastWindowClosed(false);
     Application::setQuitLockEnabled(false);
 
     // Commandline parsing
@@ -254,18 +145,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     parser.addOptions(
         { { { "d", "dir" }, "Use a custom path as application root (use '.' for current directory)", "directory" },
-          { { "l", "launch" }, "Launch the specified instance (by instance ID)", "instance" },
+          { { "l", "launch" }, "Launch the specified instance (by instance ID) and print its log, without the interface", "instance" },
           { { "s", "server" }, "Join the specified server on launch (only valid in combination with --launch)", "address" },
           { { "w", "world" }, "Join the specified world on launch (only valid in combination with --launch)", "world" },
           { { "a", "profile" }, "Use the account specified by its profile name (only valid in combination with --launch)", "profile" },
-          { { "o", "offline" }, "Launch offline, with given player name (only valid in combination with --launch)", "offline" },
+          { { "o", "offline" }, "Launch with the given player name (only valid in combination with --launch)", "offline" },
           { "alive", "Write a small '" + g_liveCheckFile + "' file after the launcher starts" },
-          { "show-window", "Show the main launcher window (useful in combination with --launch)" },
-          { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
-          { "show", "Opens the window for the specified instance (by instance ID)", "show" },
-          { "tui", "Use the terminal interface instead of the GUI" } });
-    // Has to be positional for some OS to handle that properly
-    parser.addPositionalArgument("URL", "Import the resource(s) at the given URL(s) (same as -I / --import)", "[URL...]");
+          { { "I", "import" }, "Import an instance from the specified local path or URL, without the interface", "url" } });
+    parser.addPositionalArgument("URL", "Import the instance(s) at the given URL(s) (same as -I / --import)", "[URL...]");
 
     parser.addHelpOption();
     parser.addVersionOption();
@@ -276,30 +163,20 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     m_serverToJoin = parser.value("server");
     m_worldToJoin = parser.value("world");
     m_profileToUse = parser.value("profile");
-    if (parser.isSet("offline")) {
-        m_launchOffline = true;
-        m_offlineName = parser.value("offline");
-    }
+    m_offlineName = parser.value("offline");
     m_liveCheck = parser.isSet("alive");
-
-    m_instanceIdToShowWindowOf = parser.value("show");
-    m_showMainWindow = parser.isSet("show-window");
-    m_tui = parser.isSet("tui");
-    s_quietConsole = m_tui;
 
     for (const auto& url : parser.values("import")) {
         m_urlsToImport.append(normalizeImportUrl(url));
     }
-
     // treat unspecified positional arguments as import urls
     for (const auto& url : parser.positionalArguments()) {
         m_urlsToImport.append(normalizeImportUrl(url));
     }
 
-    // error if --launch is missing with --server or --profile
-    if ((!m_serverToJoin.isEmpty() || !m_worldToJoin.isEmpty() || !m_profileToUse.isEmpty() || m_launchOffline) &&
+    if ((!m_serverToJoin.isEmpty() || !m_worldToJoin.isEmpty() || !m_profileToUse.isEmpty() || !m_offlineName.isEmpty()) &&
         m_instanceIdToLaunch.isEmpty()) {
-        std::cerr << "--server, --profile and --offline can only be used in combination with --launch!" << std::endl;
+        std::cerr << "--server, --world, --profile and --offline can only be used in combination with --launch!" << std::endl;
         m_status = Application::Failed;
         return;
     }
@@ -361,9 +238,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     if (!FS::ensureFolderPathExists(dataPath)) {
-        showFatalErrorMessage(
-            "The launcher data folder could not be created.",
-            QString("The launcher data folder could not be created.\n"
+        fatalError(QString("The launcher data folder could not be created.\n"
                     "\n"
                     "Make sure you have the right permissions to the launcher data folder and any folder needed to access it.\n"
                     "(%1)\n"
@@ -373,8 +248,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         return;
     }
     if (!QDir::setCurrent(dataPath)) {
-        showFatalErrorMessage("The launcher data folder could not be opened.",
-                              QString("The launcher data folder could not be opened.\n"
+        fatalError(QString("The launcher data folder could not be opened.\n"
                                       "\n"
                                       "Make sure you have the right permissions to the launcher data folder.\n"
                                       "(%1)\n"
@@ -394,53 +268,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // FIXME: you can run the same binaries with multiple data dirs and they won't clash. This could cause issues for updates.
         m_peerInstance = new LocalPeer(this, appID);
-        connect(m_peerInstance, &LocalPeer::messageReceived, this, &Application::messageReceived);
         if (m_peerInstance->isClient()) {
-            if (m_tui) {
-                std::cerr << "The launcher is already running with this data directory.\n";
-                ::exit(1);
-            }
-            bool sentMessage = false;
-            int timeout = 2000;
-
-            if (m_instanceIdToLaunch.isEmpty()) {
-                ApplicationMessage activate;
-                activate.command = "activate";
-                sentMessage = m_peerInstance->sendMessage(activate.serialize(), timeout);
-
-                if (!m_urlsToImport.isEmpty()) {
-                    for (const auto& url : m_urlsToImport) {
-                        ApplicationMessage import;
-                        import.command = "import";
-                        import.args.insert("url", url.toString());
-                        sentMessage = m_peerInstance->sendMessage(import.serialize(), timeout);
-                    }
-                }
-            } else {
-                ApplicationMessage launch;
-                launch.command = "launch";
-                launch.args["id"] = m_instanceIdToLaunch;
-
-                if (!m_serverToJoin.isEmpty()) {
-                    launch.args["server"] = m_serverToJoin;
-                } else if (!m_worldToJoin.isEmpty()) {
-                    launch.args["world"] = m_worldToJoin;
-                }
-                if (!m_profileToUse.isEmpty()) {
-                    launch.args["profile"] = m_profileToUse;
-                }
-                if (m_launchOffline) {
-                    launch.args["offline_enabled"] = "true";
-                    launch.args["offline_name"] = m_offlineName;
-                }
-                sentMessage = m_peerInstance->sendMessage(launch.serialize(), timeout);
-            }
-            if (sentMessage) {
-                m_status = Application::Succeeded;
-                return;
-            }
-            std::cerr << "Unable to redirect command to already running instance\n";
-            // C function not Qt function - event loop not started yet
+            std::cerr << "The launcher is already running with this data directory.\n";
             ::exit(1);
         }
     }
@@ -464,8 +293,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         logFile = std::make_unique<QFile>(s_logBase.arg(0));
         if (!logFile->open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
-            showFatalErrorMessage("The launcher data folder is not writable!",
-                                  QString("The launcher couldn't create a log file - %1.\n"
+            fatalError(QString("The launcher couldn't create a log file - %1.\n"
                                           "\n"
                                           "Make sure you have write permissions to the data folder.\n"
                                           "(%2)\n"
@@ -529,17 +357,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     {
-        auto migrated = handleDataMigration(
-            dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
-            "polymc.cfg");
-        if (!migrated) {
-            handleDataMigration(dataPath,
-                                FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"),
-                                "MultiMC", "multimc.cfg");
-        }
-    }
-
-    {
         qInfo() << qPrintable(BuildConfig.LAUNCHER_DISPLAYNAME + ", " + QString(BuildConfig.LAUNCHER_COPYRIGHT).replace("\n", ", "));
         qInfo() << "Version                    :" << BuildConfig.printableVersionString();
         qInfo() << "Platform                   :" << BuildConfig.BUILD_PLATFORM;
@@ -588,42 +405,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Provide a fallback for migration from PolyMC
         m_settings.reset(new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "polymc.cfg", "multimc.cfg" }, this));
 
-        // Theming
-
-        // Remembered state
-        m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
-
-        m_settings->registerSetting("MenuBarInsteadOfToolBar", false);
-
         m_settings->registerSetting("NumberOfConcurrentTasks", 10);
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
         m_settings->registerSetting("NetworkRetryLimit", 2);
         m_settings->registerSetting("RequestTimeout", 15);
 
-        QString defaultMonospace;
-        int defaultSize = 11;
-#ifdef Q_OS_WIN32
-        defaultMonospace = "Courier";
-        defaultSize = 10;
-#elif defined(Q_OS_MACOS)
-        defaultMonospace = "Menlo";
-#else
-        defaultMonospace = "Monospace";
-#endif
-
-        // resolve the font so the default actually matches
-        QFont consoleFont;
-        consoleFont.setFamily(defaultMonospace);
-        consoleFont.setStyleHint(QFont::Monospace);
-        consoleFont.setFixedPitch(true);
-        QFontInfo consoleFontInfo(consoleFont);
-        QString resolvedDefaultMonospace = consoleFontInfo.family();
-        QFont resolvedFont(resolvedDefaultMonospace);
-        qDebug().nospace() << "Detected default console font: " << resolvedDefaultMonospace
-                           << ", substitutions: " << QFont::substitutions().join(',');
-
-        m_settings->registerSetting("ConsoleFont", resolvedDefaultMonospace);
-        m_settings->registerSetting("ConsoleFontSize", defaultSize);
         m_settings->registerSetting("ConsoleMaxLines", 100000);
         m_settings->registerSetting("ConsoleOverflowStop", true);
 
@@ -653,13 +439,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("TemplateDirBookmark", "");
 #endif
 
-        // Editors
-        m_settings->registerSetting("JsonEditor", QString());
-
         // Console
-        m_settings->registerSetting("ShowConsole", false);
-        m_settings->registerSetting("AutoCloseConsole", false);
-        m_settings->registerSetting("ShowConsoleOnError", true);
         m_settings->registerSetting("LogPrePostOutput", true);
 
         // Window Size
@@ -713,31 +493,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
 
         // Instance
-        m_settings->registerSetting("InstRenamingMode", "AskEverytime");
-        m_settings->registerSetting("EditInstanceOnDoubleClick", false);
         m_settings->registerSetting("SelectedInstance", QString());
-
-        // Window state and geometry
-        m_settings->registerSetting("MainWindowGeometry", "");
-
-        m_settings->registerSetting("ConsoleWindowState", "");
-        m_settings->registerSetting("ConsoleWindowGeometry", "");
-
-        m_settings->registerSetting("SettingsGeometry", "");
-
-        m_settings->registerSetting("PagedGeometry", "");
-
-        m_settings->registerSetting("NewInstanceGeometry", "");
-
-        m_settings->registerSetting("ModDownloadGeometry", "");
-        m_settings->registerSetting("RPDownloadGeometry", "");
-        m_settings->registerSetting("TPDownloadGeometry", "");
-        m_settings->registerSetting("ShaderDownloadGeometry", "");
-        m_settings->registerSetting("DataPackDownloadGeometry", "");
-
-        // data pack window
-        // in future, more pages may be added - so this name is chosen to avoid needing migration
-        m_settings->registerSetting("WorldManagementGeometry", "");
 
         {
             auto resetIfInvalid = [this](const Setting* setting) {
@@ -758,9 +514,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             resetIfInvalid(m_settings->registerSetting("LegacyFMLLibsURLOverride", "").get());
         }
 
-        m_settings->registerSetting("CloseAfterLaunch", false);
-        m_settings->registerSetting("QuitAfterGameStop", false);
-
         m_settings->registerSetting("WorldTools", "{}");
 
         // Custom Flame API Key
@@ -771,17 +524,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("UserAgentOverride", "");
 
         m_settings->registerSetting("DisclosureFilter", "[]");
-        // Init page provider
-        {
-            m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
-            m_globalSettingsProvider->addPage<LauncherPage>();
-            m_globalSettingsProvider->addPage<MinecraftPage>();
-            m_globalSettingsProvider->addPage<JavaPage>();
-            m_globalSettingsProvider->addPage<AccountListPage>();
-            m_globalSettingsProvider->addPage<APIPage>();
-            m_globalSettingsProvider->addPage<ProxyPage>();
-        }
-
         qInfo() << "<> Settings loaded.";
     }
 
@@ -796,9 +538,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         updateProxySettings(proxyTypeStr, addr, port, user, pass);
         qInfo() << "<> Network done.";
     }
-
-    // Themes
-    m_themeManager = std::make_unique<ThemeManager>();
 
 #ifdef Q_OS_MACOS
     // for macOS: getting directory settings will generate URL security-scoped bookmarks if needed and not present
@@ -870,18 +609,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Cache initialized.";
     }
 
-#ifdef Q_OS_MACOS
-    connect(this, &Application::clickedOnDock, this, [this]() { this->showMainWindow(); });
-#endif
-
     connect(this, &Application::aboutToQuit, this, [this]() {
         if (m_instances) {
             // save any remaining instance state
             m_instances->saveNow();
-        }
-        if (logFile) {
-            logFile->flush();
-            logFile->close();
         }
     });
 
@@ -906,96 +637,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
 #endif
 
-        if (isTmpNoexec && !m_tui) {
-            auto infoMsg =
-                tr("Your /tmp directory is currently mounted with the 'noexec' flag enabled.\n"
-                   "Some versions of Minecraft may not launch.\n"
-                   "\n"
-                   "You may solve this issue by remounting /tmp as 'exec' or setting "
-                   "the java.io.tmpdir JVM argument to a writeable directory in a "
-                   "filesystem where the 'exec' flag is set (e.g., /home/user/.local/tmp)\n");
-            auto* msgBox = new QMessageBox(QMessageBox::Information, tr("Incompatible system configuration"), infoMsg, QMessageBox::Ok);
-            msgBox->setDefaultButton(QMessageBox::Ok);
-            msgBox->setAttribute(Qt::WA_DeleteOnClose);
-            msgBox->setMinimumWidth(460);
-            msgBox->adjustSize();
-            msgBox->open();
+        if (isTmpNoexec) {
+            qWarning() << "/tmp is mounted noexec; some Minecraft versions may not launch. Set -Djava.io.tmpdir to an exec-mounted directory.";
         }
     }
 
-    if (qgetenv("XDG_CURRENT_DESKTOP") == "gamescope") {
-        installEventFilter(new ToolTipFilter);
-    }
-
-    // the setup wizard applies the selected theme itself before it is shown
-    if (m_tui || !createSetupWizard()) {
-        m_themeManager->applyCurrentlySelectedTheme(true);
-    }
     performMainStartupAction();
-}
-
-bool Application::createSetupWizard()
-{
-    bool javaRequired = [this]() {
-        if (BuildConfig.JAVA_DOWNLOADER_ENABLED && settings()->get("AutomaticJavaDownload").toBool()) {
-            return false;
-        }
-        bool ignoreJavaWizard = settings()->get("IgnoreJavaWizard").toBool();
-        if (ignoreJavaWizard) {
-            return false;
-        }
-        QString currentHostName = QHostInfo::localHostName();
-        QString oldHostName = settings()->get("LastHostname").toString();
-        if (currentHostName != oldHostName) {
-            settings()->set("LastHostname", currentHostName);
-            return true;
-        }
-        QString currentJavaPath = settings()->get("JavaPath").toString();
-        QString actualPath = FS::ResolveExecutable(currentJavaPath);
-        return actualPath.isNull();
-    }();
-    bool askjava = BuildConfig.JAVA_DOWNLOADER_ENABLED && !javaRequired && !settings()->get("AutomaticJavaDownload").toBool() &&
-                   !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
-    bool wizardRequired = javaRequired || askjava;
-    if (wizardRequired) {
-        m_themeManager->applyCurrentlySelectedTheme(true);
-
-        SetupWizard setupWizard;
-        if (javaRequired) {
-            setupWizard.addPage(new JavaWizardPage(&setupWizard));
-        } else if (askjava) {
-            setupWizard.addPage(new AutoJavaWizardPage(&setupWizard));
-        }
-        if (setupWizard.exec() != QDialog::Accepted) {
-            qWarning() << "Setup wizard was not completed; continuing with the current settings";
-        }
-    }
-
-    return wizardRequired;
-}
-
-bool Application::event(QEvent* event)
-{
-#ifdef Q_OS_MACOS
-    if (event->type() == QEvent::ApplicationStateChange) {
-        auto ev = static_cast<QApplicationStateChangeEvent*>(event);
-
-        if (m_prevAppState == Qt::ApplicationActive && ev->applicationState() == Qt::ApplicationActive) {
-            emit clickedOnDock();
-        }
-        m_prevAppState = ev->applicationState();
-    }
-#endif
-
-    if (event->type() == QEvent::FileOpen) {
-        if (!m_mainWindow) {
-            showMainWindow(false);
-        }
-        auto* ev = static_cast<QFileOpenEvent*>(event);
-        m_mainWindow->processURLs({ ev->url() });
-    }
-
-    return QApplication::event(event);
 }
 
 void Application::performMainStartupAction()
@@ -1008,143 +655,38 @@ void Application::performMainStartupAction()
         FS::deletePath(tempRoot);
     }
 
-    if (m_tui) {
-        auto* tui = new Tui(this);
-        tui->start();
+    // --launch and --import run without the interface; everything else opens it
+    if (!m_instanceIdToLaunch.isEmpty() || !m_urlsToImport.isEmpty()) {
+        QTimer::singleShot(0, this, [this] {
+            auto* cli = new Cli(this);
+            if (!m_instanceIdToLaunch.isEmpty()) {
+                cli->launch(m_instanceIdToLaunch, m_profileToUse, m_offlineName, m_serverToJoin, m_worldToJoin);
+            } else {
+                cli->import(m_urlsToImport);
+            }
+        });
         return;
     }
-    if (!m_instanceIdToLaunch.isEmpty()) {
-        auto* inst = instances()->getInstanceById(m_instanceIdToLaunch);
-        if (inst) {
-            MinecraftTarget::Ptr targetToJoin = nullptr;
-            MinecraftAccountPtr accountToUse = nullptr;
-
-            qDebug() << "<> Instance" << m_instanceIdToLaunch << "launching";
-            if (!m_serverToJoin.isEmpty()) {
-                // FIXME: validate the server string
-                targetToJoin.reset(new MinecraftTarget(MinecraftTarget::parse(m_serverToJoin, false)));
-                qDebug() << "   Launching with server" << m_serverToJoin;
-            } else if (!m_worldToJoin.isEmpty()) {
-                targetToJoin.reset(new MinecraftTarget(MinecraftTarget::parse(m_worldToJoin, true)));
-                qDebug() << "   Launching with world" << m_worldToJoin;
-            }
-
-            if (!m_profileToUse.isEmpty()) {
-                accountToUse = accounts()->getAccountByProfileName(m_profileToUse);
-                if (!accountToUse) {
-                    return;
-                }
-                qDebug() << "   Launching with account" << m_profileToUse;
-            }
-
-            launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName);
-
-            if (!m_showMainWindow) {
-                return;
-            }
-        }
-    }
-    if (!m_instanceIdToShowWindowOf.isEmpty()) {
-        auto* inst = instances()->getInstanceById(m_instanceIdToShowWindowOf);
-        if (inst) {
-            qDebug() << "<> Showing window of instance " << m_instanceIdToShowWindowOf;
-            showInstanceWindow(inst);
-            return;
-        }
-    }
-    if (!m_mainWindow) {
-        // normal main window
-        showMainWindow(false);
-        qDebug() << "<> Main window shown.";
-    }
-
-    if (!m_urlsToImport.isEmpty()) {
-        qDebug() << "<> Importing from url:" << m_urlsToImport;
-        m_mainWindow->processURLs(m_urlsToImport);
-    }
+    auto* tui = new Tui(this);
+    tui->start();
 }
 
-void Application::showFatalErrorMessage(const QString& title, const QString& content)
+void Application::fatalError(const QString& message)
 {
     m_status = Application::Failed;
-    auto* dialog = CustomMessageBox::selectable(nullptr, title, content, QMessageBox::Critical);
-    dialog->exec();
+    std::cerr << message.toStdString() << std::endl;
 }
 
 Application::~Application()
 {
+    // tear these down while their log output still goes to the log file, not the terminal
+    m_instances.reset();
+    m_accounts.reset();
+    m_metadataIndex.reset();
+    m_metacache.reset();
+
     // Shut down logger by setting the logger function to nothing
     qInstallMessageHandler(nullptr);
-}
-
-void Application::messageReceived(const QByteArray& message)
-{
-    ApplicationMessage received;
-    auto res = received.parse(message);
-    if (!res) {
-        qWarning() << "Received invalid message:" << res.error();
-        return;
-    }
-
-    auto& command = received.command;
-
-    if (status() != Initialized) {
-        qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
-        return;
-    }
-
-    if (command == "activate") {
-        showMainWindow();
-    } else if (command == "import") {
-        QString url = received.args["url"];
-        if (url.isEmpty()) {
-            qWarning() << "Received" << command << "message without a zip path/URL.";
-            return;
-        }
-        if (!m_mainWindow) {
-            showMainWindow(false);
-        }
-        m_mainWindow->processURLs({ normalizeImportUrl(url) });
-    } else if (command == "launch") {
-        QString id = received.args["id"];
-        QString server = received.args["server"];
-        QString world = received.args["world"];
-        QString profile = received.args["profile"];
-        bool offline = received.args["offline_enabled"] == "true";
-        QString offlineName = received.args["offline_name"];
-
-        MinecraftInstance* instance = nullptr;
-        if (!id.isEmpty()) {
-            instance = instances()->getInstanceById(id);
-            if (!instance) {
-                qWarning() << "Launch command requires an valid instance ID. " << id << "resolves to nothing.";
-                return;
-            }
-        } else {
-            qWarning() << "Launch command called without an instance ID...";
-            return;
-        }
-
-        MinecraftTarget::Ptr serverObject = nullptr;
-        if (!server.isEmpty()) {
-            serverObject = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(server, false));
-        } else if (!world.isEmpty()) {
-            serverObject = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world, true));
-        }
-        MinecraftAccountPtr accountObject;
-        if (!profile.isEmpty()) {
-            accountObject = accounts()->getAccountByProfileName(profile);
-            if (!accountObject) {
-                qWarning() << "Launch command requires the specified profile to be valid. " << profile
-                           << "does not resolve to any account.";
-                return;
-            }
-        }
-
-        launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName);
-    } else {
-        qWarning() << "Received invalid message" << message;
-    }
 }
 
 JavaInstallList* Application::javalist()
@@ -1153,220 +695,6 @@ JavaInstallList* Application::javalist()
         m_javalist.reset(new JavaInstallList());
     }
     return m_javalist.get();
-}
-
-QIcon Application::logo()
-{
-    return QIcon(":/" + BuildConfig.LAUNCHER_SVGFILENAME);
-}
-
-bool Application::openJsonEditor(const QString& filename)
-{
-    const QString file = QDir::current().absoluteFilePath(filename);
-    if (m_settings->get("JsonEditor").toString().isEmpty()) {
-        return DesktopServices::openUrl(QUrl::fromLocalFile(file));
-    }
-    // return DesktopServices::openFile(m_settings->get("JsonEditor").toString(), file);
-    return DesktopServices::run(m_settings->get("JsonEditor").toString(), { file });
-}
-
-bool Application::launch(MinecraftInstance* instance,
-                         LaunchMode mode,
-                         MinecraftTarget::Ptr targetToJoin,
-                         MinecraftAccountPtr accountToUse,
-                         const QString& offlineName)
-{
-    if (instance->canLaunch()) {
-        if (instance->window() != nullptr) {
-            if (!instance->window()->saveAll()) {
-                return false;
-            }
-        }
-        instance->setLaunchController(std::make_unique<LaunchController>());
-        auto* controller = instance->launchController();
-        controller->setInstance(instance);
-        controller->setLaunchMode(mode);
-        controller->setTargetToJoin(std::move(targetToJoin));
-        controller->setAccountToUse(std::move(accountToUse));
-        controller->setOfflineName(offlineName);
-        if (instance->window() != nullptr) {
-            controller->setParentWidget(instance->window());
-        } else if (m_mainWindow != nullptr) {
-            controller->setParentWidget(m_mainWindow);
-        }
-        connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
-        addRunningInstance();
-        QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
-        return true;
-    } else if (instance->isRunning()) {
-        showInstanceWindow(instance, "console");
-        return true;
-    } else if (instance->canEdit()) {
-        showInstanceWindow(instance);
-        return true;
-    }
-    return false;
-}
-
-bool Application::kill(BaseInstance* instance)
-{
-    if (!instance->isRunning()) {
-        qWarning() << "Attempted to kill instance" << instance->id() << ", which isn't running.";
-        return false;
-    }
-    if (instance->launchController() != nullptr) {
-        return instance->launchController()->abort();
-    }
-    return true;
-}
-
-void Application::closeCurrentWindow()
-{
-    if (focusWindow()) {
-        focusWindow()->close();
-    }
-}
-
-void Application::addRunningInstance()
-{
-    m_runningInstances++;
-}
-
-void Application::subRunningInstance()
-{
-    if (m_runningInstances == 0) {
-        qCritical() << "Something went really wrong and we now have less than 0 running instances... WTF";
-        return;
-    }
-    m_runningInstances--;
-}
-
-bool Application::shouldExitNow() const
-{
-    return m_runningInstances == 0 && m_openWindows == 0;
-}
-
-void Application::controllerFinished()
-{
-    auto* controller = qobject_cast<LaunchController*>(sender());
-    if (!controller) {
-        return;
-    }
-
-    auto* instance = controller->instance();
-
-    const bool wasSuccessful = controller->wasSuccessful();
-    // on success, do...
-    if (wasSuccessful && instance->settings()->get("AutoCloseConsole").toBool()) {
-        if (instance->window() != nullptr) {
-            QMetaObject::invokeMethod(instance->window(), &QWidget::close, Qt::QueuedConnection);
-        }
-    }
-    instance->setLaunchController(nullptr);
-    subRunningInstance();
-
-    // quit when there are no more windows.
-    if (shouldExitNow()) {
-        m_status = wasSuccessful ? Succeeded : Failed;
-        exit(wasSuccessful ? 0 : 1);
-    }
-}
-
-void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
-{
-    if (!m_globalSettingsProvider) {
-        return;
-    }
-    m_globalSettingsProvider->setDialogTitle(tr("Settings"));
-    emit globalSettingsAboutToOpen();
-    {
-        SettingsObject::Lock lock(APPLICATION->settings());
-        PageDialog dlg(m_globalSettingsProvider.get(), std::move(openPage), parent);
-        connect(&dlg, &PageDialog::applied, this, [this] {
-            updateCapabilities();
-            emit globalSettingsApplied();
-        });
-        dlg.exec();
-    }
-}
-
-MainWindow* Application::showMainWindow(bool minimized)
-{
-    if (m_mainWindow) {
-        m_mainWindow->setWindowState(m_mainWindow->windowState() & ~Qt::WindowMinimized);
-        m_mainWindow->raise();
-        m_mainWindow->activateWindow();
-    } else {
-        m_mainWindow = new MainWindow();
-        m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
-
-        if (minimized) {
-            m_mainWindow->showMinimized();
-        } else {
-            m_mainWindow->show();
-        }
-
-        m_mainWindow->checkInstancePathForProblems();
-        connect(m_mainWindow, &MainWindow::isClosing, this, [this] {
-            m_mainWindow = nullptr;
-            on_windowClose();
-        });
-        m_openWindows++;
-    }
-    return m_mainWindow;
-}
-
-InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, const QString& page)
-{
-    if (!instance) {
-        return nullptr;
-    }
-    auto id = instance->id();
-    auto* window = instance->window();
-
-    if (window != nullptr) {
-// If the window is minimized, activate and bring it up
-#ifdef Q_OS_MACOS
-        if (window->isMinimized()) {
-            window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
-        }
-#else
-        if (window->isMinimized()) {
-            window->showNormal();
-        }
-#endif
-
-        window->raise();
-        window->activateWindow();
-    } else {
-        window = new InstanceWindow(instance, m_mainWindow);
-        m_openWindows++;
-        connect(window, &InstanceWindow::isClosing, this, [this, instance] {
-            instance->setWindow(nullptr);
-            if (instance->launchController() != nullptr) {
-                instance->launchController()->setParentWidget(m_mainWindow);
-            }
-            on_windowClose();
-        });
-        instance->setWindow(window);
-    }
-
-    if (!page.isEmpty()) {
-        window->selectPage(page);
-    }
-    if (instance->launchController() != nullptr) {
-        instance->launchController()->setParentWidget(window);
-    }
-    return window;
-}
-
-void Application::on_windowClose()
-{
-    m_openWindows--;
-    // quit when there are no more windows.
-    if (shouldExitNow()) {
-        exit(0);
-    }
 }
 
 void Application::updateProxySettings(const QString& proxyTypeStr,
@@ -1488,92 +816,6 @@ QString Application::getUserAgent()
     }
 
     return BuildConfig.USER_AGENT;
-}
-
-bool Application::handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile)
-{
-    QString nomigratePath = FS::PathCombine(currentData, name + "_nomigrate.txt");
-    QStringList configPaths = { FS::PathCombine(oldData, configFile), FS::PathCombine(oldData, BuildConfig.LAUNCHER_CONFIGFILE) };
-
-    QLocale locale;
-
-    // Is there a valid config at the old location?
-    bool configExists = false;
-    for (const auto& configPath : configPaths) {
-        configExists |= QFileInfo::exists(configPath);
-    }
-
-    if (!configExists || QFileInfo::exists(nomigratePath)) {
-        qDebug() << "<> No migration needed from" << name;
-        return false;
-    }
-
-    QString message;
-    bool currentExists = QFileInfo::exists(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
-
-    if (currentExists) {
-        message = tr("Old data from %1 was found, but you already have existing data for %2. Sadly you will need to migrate yourself. Do "
-                     "you want to be reminded of the pending data migration next time you start %2?")
-                      .arg(name, BuildConfig.LAUNCHER_DISPLAYNAME);
-    } else {
-        message = tr("It looks like you used %1 before. Do you want to migrate your data to the new location of %2?")
-                      .arg(name, BuildConfig.LAUNCHER_DISPLAYNAME);
-
-        QFileInfo logInfo(FS::PathCombine(oldData, name + "-0.log"));
-        if (logInfo.exists()) {
-            QString lastModified = logInfo.lastModified().toString(locale.dateFormat());
-            message = tr("It looks like you used %1 on %2 before. Do you want to migrate your data to the new location of %3?")
-                          .arg(name, lastModified, BuildConfig.LAUNCHER_DISPLAYNAME);
-        }
-    }
-
-    QMessageBox::StandardButton askMoveDialogue =
-        QMessageBox::question(nullptr, BuildConfig.LAUNCHER_DISPLAYNAME, message, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-
-    auto setDoNotMigrate = [&nomigratePath] {
-        QFile file(nomigratePath);
-        if (!file.open(QIODevice::WriteOnly)) {
-            qWarning() << "setDoNotMigrate failed; Failed to open file" << file.fileName() << "for writing:" << file.errorString();
-        }
-    };
-
-    // create no-migrate file if user doesn't want to migrate
-    if (askMoveDialogue != QMessageBox::Yes) {
-        qDebug() << "<> Migration declined for" << name;
-        setDoNotMigrate();
-        return currentExists;  // cancel further migrations, if we already have a data directory
-    }
-
-    if (!currentExists) {
-        // Migrate!
-        using namespace Filters;
-
-        QList<Filter> filters;
-        filters.append(equals(configFile));
-        filters.append(equals(BuildConfig.LAUNCHER_CONFIGFILE));  // it's possible that we already used that directory before
-        filters.append(startsWith("logs/"));
-        filters.append(equals("accounts.json"));
-        filters.append(startsWith("accounts/"));
-        filters.append(startsWith("assets/"));
-        filters.append(startsWith("icons/"));
-        filters.append(startsWith("instances/"));
-        filters.append(startsWith("libraries/"));
-        filters.append(startsWith("mods/"));
-        filters.append(startsWith("themes/"));
-
-        ProgressDialog diag;
-        DataMigrationTask task(oldData, currentData, any(std::move(filters)));
-        if (diag.execWithTask(&task) != 0) {
-            qDebug() << "<> Migration succeeded";
-            setDoNotMigrate();
-        } else {
-            QString reason = task.failReason();
-            QMessageBox::critical(nullptr, BuildConfig.LAUNCHER_DISPLAYNAME, tr("Migration failed! Reason: %1").arg(reason));
-        }
-    } else {
-        qWarning() << "<> Migration was skipped, due to existing data";
-    }
-    return true;
 }
 
 QUrl Application::normalizeImportUrl(const QString& url)

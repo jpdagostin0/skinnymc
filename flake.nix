@@ -94,24 +94,15 @@
             ```
           '';
 
-          # Re-use our package wrapper to wrap our development environment
-          qt-wrapper-env = packages'.skinnymc.overrideAttrs (old: {
-            name = "qt-wrapper-env";
-
-            # Required to use script-based makeWrapper below
-            strictDeps = true;
+          # Re-use our package wrapper's environment for the development shell
+          wrapper-env = packages'.skinnymc.overrideAttrs (old: {
+            name = "wrapper-env";
 
             # We don't need/want the unwrapped package
             paths = [ ];
 
-            nativeBuildInputs = old.nativeBuildInputs or [ ] ++ [
-              # Ensure the wrapper is script based so it can be sourced
-              pkgs.makeWrapper
-            ];
-
-            # Inspired by https://discourse.nixos.org/t/python-qt-woes/11808/10
             buildCommand = ''
-              makeQtWrapper ${lib.getExe pkgs.runtimeShellPackage} "$out"
+              makeWrapper ${lib.getExe pkgs.runtimeShellPackage} "$out" ${lib.escapeShellArgs old.wrapperArgs}
               sed -i '/^exec/d' "$out"
             '';
           });
@@ -151,8 +142,8 @@
             dontFixCmake = true;
 
             shellHook = ''
-              echo "Sourcing ${qt-wrapper-env}"
-              source ${qt-wrapper-env}
+              echo "Sourcing ${wrapper-env}"
+              source ${wrapper-env}
 
               git submodule update --init --force
 

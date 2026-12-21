@@ -131,7 +131,6 @@ void Flame::FileResolvingTask::netJobFinished(QByteArray* response)
     }
     auto [modrinthTask, modrinthResponse] = ModrinthAPI::currentVersions(hashes, "sha1");
     m_task = modrinthTask;
-    (dynamic_cast<NetJob*>(m_task.get()))->setAskRetry(false);
     auto stepProgress2 = std::make_shared<TaskStepProgress>();
     connect(m_task.get(), &Task::succeeded, this, [this, modrinthResponse, stepProgress2]() {
         stepProgress2->state = TaskStepState::Succeeded;

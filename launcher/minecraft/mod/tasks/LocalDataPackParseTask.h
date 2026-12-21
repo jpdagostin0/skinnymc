@@ -38,8 +38,6 @@ bool processMCMeta(DataPack* pack, QByteArray&& raw_data);
 
 QString processComponent(const QJsonValue& value, bool strikethrough = false, bool underline = false);
 
-/// processes ONLY the pack.png (rest of the pack may be invalid)
-QPixmap processPackPNG(ResourceType type, const QString& path);
 
 /** Checks whether a file is valid as a data pack or not. */
 bool validate(QFileInfo file);

@@ -46,7 +46,6 @@
 
 #include "Application.h"
 #include "Json.h"
-#include "LaunchController.h"
 #include "launch/LaunchTask.h"
 #include "settings/Setting.h"
 
@@ -94,9 +93,6 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 
     // Console
     auto consoleSetting = m_settings->registerSetting("OverrideConsole", false);
-    m_settings->registerOverride(globalSettings->getSetting("ShowConsole"), consoleSetting);
-    m_settings->registerOverride(globalSettings->getSetting("AutoCloseConsole"), consoleSetting);
-    m_settings->registerOverride(globalSettings->getSetting("ShowConsoleOnError"), consoleSetting);
     m_settings->registerOverride(globalSettings->getSetting("LogPrePostOutput"), consoleSetting);
 
     m_settings->registerPassthrough(globalSettings->getSetting("ConsoleMaxLines"), nullptr);
@@ -354,11 +350,6 @@ QStringList BaseInstance::extraArguments()
 LaunchTask* BaseInstance::getLaunchTask()
 {
     return m_launchProcess.get();
-}
-
-void BaseInstance::setLaunchController(std::unique_ptr<LaunchController> controller)
-{
-    m_launchController = std::move(controller);
 }
 
 void BaseInstance::updateRuntimeContext()

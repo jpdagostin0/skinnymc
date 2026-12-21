@@ -1,6 +1,5 @@
 {
   "dependencies": [
-    "md4c",
     {
       "name": "cppwinrt",
       "platform": "mingw"

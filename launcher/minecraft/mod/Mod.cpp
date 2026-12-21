@@ -48,7 +48,6 @@
 #include "minecraft/mod/ModDetails.h"
 #include "minecraft/mod/tasks/LocalModParseTask.h"
 #include "modplatform/ModIndex.h"
-#include "ui/Icons.h"
 
 namespace {
 int compareVersionLists(const QStringList& leftVersions, const QStringList& rightVersions)
@@ -80,7 +79,6 @@ int compareVersionLists(const QStringList& leftVersions, const QStringList& righ
 Mod::Mod(const QFileInfo& file) : Resource(file)
 {
     m_enabled = (file.suffix() != "disabled");
-    connect(&m_iconCache, &ResourceIconCache::iconLoaded, this, &Resource::iconChanged);
 }
 
 void Mod::setDetails(const ModDetails& details)
@@ -282,24 +280,6 @@ auto Mod::licenses() const -> const QList<ModLicense>&
 auto Mod::issueTracker() const -> QString
 {
     return details().issue_tracker;
-}
-
-void Mod::loadIcon()
-{
-    if (iconPath().isEmpty()) {
-        return;
-    }
-
-    m_iconCache.loadIcon(
-        [type = type(), path = fileinfo().filePath(), iconPath = iconPath()] { return ModUtils::loadIconFile(type, path, iconPath); });
-}
-
-QIcon Mod::fallbackIcon() const
-{
-    if (const auto loader = details().loader; loader.isValid() && loader.icon().has_value()) {
-        return Icons::get(loader.icon().value());
-    }
-    return Icons::get("loadermods");
 }
 
 bool Mod::valid() const
