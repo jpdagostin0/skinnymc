@@ -32,14 +32,13 @@ core::Status GroupFile::load(const std::filesystem::path& file, const std::files
     }
     // Prism writes the version as the string "1" but compares it as a number.
     const auto& version = (*root)["formatVersion"];
-    const bool versionOk = (version.is_string() && version.get<std::string>() == "1") ||
-                           (version.is_number_integer() && version.get<int>() == 1);
+    const bool versionOk =
+        (version.is_string() && version.get<std::string>() == "1") || (version.is_number_integer() && version.get<int>() == 1);
     if (!versionOk || !(*root)["groups"].is_object()) {
         return {};
     }
     for (const auto& [name, groupObj] : (*root)["groups"].items()) {
-        if (name.empty() || !groupObj.is_object() || !groupObj.contains("instances") ||
-            !groupObj["instances"].is_array()) {
+        if (name.empty() || !groupObj.is_object() || !groupObj.contains("instances") || !groupObj["instances"].is_array()) {
             continue;
         }
         m_groupData[name] = { core::value<bool>(groupObj, "hidden", false), core::value<std::string>(groupObj, "icon") };

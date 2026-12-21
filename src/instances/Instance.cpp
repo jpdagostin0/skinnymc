@@ -61,9 +61,7 @@ void resetKey(core::Config& config, const std::string& key)
 
 }  // namespace
 
-Instance::Instance(std::filesystem::path dir)
-    : m_dir(std::move(dir)), m_id(m_dir.filename().string()), m_config(m_dir / "instance.cfg")
-{}
+Instance::Instance(std::filesystem::path dir) : m_dir(std::move(dir)), m_id(m_dir.filename().string()), m_config(m_dir / "instance.cfg") {}
 
 core::Result<std::shared_ptr<Instance>> Instance::load(const std::filesystem::path& dir)
 {

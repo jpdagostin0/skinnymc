@@ -41,8 +41,8 @@ core::Result<core::Json> readFile()
     if (!root->is_object() || core::value<int>(*root, "formatVersion", 0) != s_formatVersion) {
         std::filesystem::rename(file, file.parent_path() / "accounts-old.json", error);
         if (error) {
-            return core::fail("The account list " + file.string() + " has an unknown format and couldn't be moved aside: " +
-                              error.message() + ".");
+            return core::fail("The account list " + file.string() +
+                              " has an unknown format and couldn't be moved aside: " + error.message() + ".");
         }
         return emptyList();
     }
@@ -111,17 +111,15 @@ core::Json newOfflineEntry(const std::string& name)
             { "skin", { { "id", "" }, { "url", "" }, { "variant", "" } } } } },
         { "type", "Offline" },
         { "ygg",
-          { { "extra", { { "clientToken", instances::randomUuid() }, { "userName", name } } },
-            { "iat", now.count() },
-            { "token", "0" } } },
+          { { "extra", { { "clientToken", instances::randomUuid() }, { "userName", name } } }, { "iat", now.count() }, { "token", "0" } } },
     };
 }
 
 bool validName(const std::string& name)
 {
     return !name.empty() && name.size() <= 16 && std::ranges::all_of(name, [](char c) {
-               return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-           });
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    });
 }
 
 void markActive(core::Json& root, const std::string& uuid)
@@ -176,8 +174,7 @@ core::Result<Account> add(const std::string& name)
         return core::fail(root.error());
     }
     const auto existing = offlineAccounts(*root);
-    if (const auto it = std::ranges::find_if(existing, [&](const Account& a) { return a.name == name; });
-        it != existing.end()) {
+    if (const auto it = std::ranges::find_if(existing, [&](const Account& a) { return a.name == name; }); it != existing.end()) {
         return *it;
     }
     Account account{ name, offlineUuid(name), false };

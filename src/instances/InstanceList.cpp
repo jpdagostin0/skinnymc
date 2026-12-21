@@ -148,9 +148,8 @@ std::vector<std::shared_ptr<Instance>> InstanceList::all() const
             keyed.emplace_back(lowered(instance->name()), instance);
         }
     }
-    std::ranges::sort(keyed, [](const auto& a, const auto& b) {
-        return a.first != b.first ? a.first < b.first : a.second->id() < b.second->id();
-    });
+    std::ranges::sort(
+        keyed, [](const auto& a, const auto& b) { return a.first != b.first ? a.first < b.first : a.second->id() < b.second->id(); });
     std::vector<std::shared_ptr<Instance>> out;
     out.reserve(keyed.size());
     for (auto& [key, instance] : keyed) {

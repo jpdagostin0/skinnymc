@@ -19,8 +19,8 @@ const Groups& groups()
 {
     static const Groups s_groups = {
         { "OverrideJavaLocation",
-          { "JavaPath", "IgnoreJavaCompatibility", "JavaSignature", "JavaArchitecture", "JavaRealArchitecture",
-            "JavaVersion", "JavaVendor" } },
+          { "JavaPath", "IgnoreJavaCompatibility", "JavaSignature", "JavaArchitecture", "JavaRealArchitecture", "JavaVersion",
+            "JavaVendor" } },
         { "OverrideJavaArgs", { "JvmArgs" } },
         { "OverrideWindow", { "LaunchMaximized", "MinecraftWinWidth", "MinecraftWinHeight" } },
         { "OverrideMemory", { "MinMemAlloc", "MaxMemAlloc", "PermGen", "LowMemWarning" } },
