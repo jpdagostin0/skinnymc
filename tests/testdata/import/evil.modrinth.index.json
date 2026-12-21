@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "game": "minecraft",
+  "versionId": "1.0",
+  "name": "Evil",
+  "files": [
+    {
+      "path": "../../evil.jar",
+      "hashes": {
+        "sha1": "a",
+        "sha512": "b"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/x.jar"
+      ],
+      "fileSize": 1
+    }
+  ],
+  "dependencies": {
+    "minecraft": "1.20.1"
+  }
+}

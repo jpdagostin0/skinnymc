@@ -1,0 +1,30 @@
+hash-format = "sha256"
+
+[[files]]
+file = "config/my config.txt"
+hash = "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+
+[[files]]
+file = "mods/blocked-mod.pw.toml"
+hash = "a26db5d8abfdce8312935504e1f2d22103c79332f9305b617f21f9a89b831157"
+metafile = true
+
+[[files]]
+file = "mods/borderless-mining.pw.toml"
+hash = "fba556d2450f9fd8955be35630b6d0a58fa06158cb1177cc5337bb8aa25f531a"
+metafile = true
+
+[[files]]
+file = "mods/screenshot-to-clipboard-fabric.pw.toml"
+hash = "f146b0ae7f2aadaaae86efb8f72cb3e3b2ce310efc4f20095a5757f705228be1"
+metafile = true
+
+[[files]]
+file = "mods/server-only.pw.toml"
+hash = "cf39f6455f2a7cb46e75ea75345a9af99e85fa3482a562159cad15a0f6e77d01"
+metafile = true
+
+[[files]]
+file = "resourcepacks/optional-pack.pw.toml"
+hash = "a1a972cd2831296245240c5c202b12628362ed0d022989676ab5aa9317154710"
+metafile = true

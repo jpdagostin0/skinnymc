@@ -1,0 +1,8 @@
+name = "Server Only"
+filename = "server-only.jar"
+side = "server"
+
+[download]
+url = "https://example.invalid/server-only.jar"
+hash-format = "sha1"
+hash = "0123456789abcdef0123456789abcdef01234567"

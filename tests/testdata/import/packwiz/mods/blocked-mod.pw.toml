@@ -1,0 +1,13 @@
+name = "Blocked Mod"
+filename = "blocked-mod-1.0.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "0123456789abcdef0123456789abcdef01234567"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 4712866
+project-id = 238222
