@@ -6,8 +6,8 @@
 #   cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
 #         -DCMAKE_PREFIX_PATH=<prefix>
 #
-# Needs: curl, tar, cmake, ninja, a C++ compiler, and OpenSSL headers (libssl is still loaded at runtime
-# for HTTPS).
+# Needs: curl, tar, cmake, ninja, a C++ compiler, and OpenSSL headers. libssl is loaded at runtime for HTTPS,
+# unless QT_OPENSSL=linked links it in (for a fully static binary, see scripts/build-musl.sh).
 set -eu
 
 QT_VERSION=6.11.2
@@ -24,6 +24,14 @@ if [ ! -d "$src" ]; then
     [ -f "$tarball" ] || curl -fL --retry 3 -o "$tarball" "$QT_URL"
     echo "$QT_SHA256  $tarball" | sha256sum -c -
     tar -C "$work" -xf "$tarball"
+fi
+
+if [ "${QT_OPENSSL:-runtime}" = linked ]; then
+    openssl="-openssl-linked"
+    openssl_cmake="-DOPENSSL_USE_STATIC_LIBS=ON"
+else
+    openssl="-openssl-runtime"
+    openssl_cmake=""
 fi
 
 build="$work/build-${QT_VERSION}"
@@ -47,8 +55,8 @@ cd "$build"
     -no-feature-animation -no-feature-easingcurve \
     -no-feature-identityproxymodel -no-feature-transposeproxymodel -no-feature-concatenatetablesproxymodel \
     -no-feature-system-doubleconversion -no-feature-system-libb2 \
-    -openssl-runtime -qt-pcre -system-zlib \
-    -- -G Ninja
+    "$openssl" -qt-pcre -system-zlib \
+    -- -G Ninja $openssl_cmake
 
 cmake --build . --parallel
 cmake --install .

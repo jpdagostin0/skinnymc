@@ -24,7 +24,7 @@ list(TRANSFORM TUI_QT_INCLUDES PREPEND "-I")
 list(JOIN TUI_QT_INCLUDES " " TUI_QT_CFLAGS)
 cmake_path(GET TUI_MOC PARENT_PATH TUI_QT_LIBEXEC)
 cmake_path(GET TUI_QMAKE PARENT_PATH TUI_QT_BIN)
-file(MAKE_DIRECTORY "${TUI_PREFIX}/include")
+file(MAKE_DIRECTORY "${TUI_PREFIX}/include" "${TUI_PREFIX}/bin")
 file(WRITE "${TUI_PREFIX}/lib/pkgconfig/Qt6Core.pc" "bindir=${TUI_QT_BIN}\nlibexecdir=${TUI_QT_LIBEXEC}\n\nName: Qt6 Core\n"
     "Description: Qt Core module\nVersion: ${Qt6Core_VERSION}\nLibs:\nCflags: ${TUI_QT_CFLAGS} -DQT_CORE_LIB\n")
 # per-function sections let the linker drop the widgets SkinnyMC doesn't use
@@ -45,7 +45,15 @@ function(tui_meson_project name)
         DEPENDS ${arg_DEPENDS})
 endfunction()
 
-tui_meson_project(termpaint LIBS libtermpaint.a libtermpaint_image.a)
+# termpaint's tty rescue helper is built without a libc; its default way doesn't compile against musl headers, the
+# musl-gcc way does. On a musl system (the static build) the normal compiler is that musl-gcc.
+set(TUI_TERMPAINT_ARGS)
+if(Launcher_STATIC_BUILD)
+    file(CREATE_LINK "${CMAKE_C_COMPILER}" "${TUI_PREFIX}/bin/musl-gcc" SYMBOLIC)
+    set(TUI_ENV ${TUI_ENV} "PATH=${TUI_PREFIX}/bin:$ENV{PATH}")
+    set(TUI_TERMPAINT_ARGS -Dttyrescue-fexec-blob-type=musl-gcc)
+endif()
+tui_meson_project(termpaint LIBS libtermpaint.a libtermpaint_image.a ARGS ${TUI_TERMPAINT_ARGS})
 tui_meson_project(posixsignalmanager LIBS libposixsignalmanager-qt6.a ARGS -Dqt=qt6)
 # only the library: its demo program can't link against the bare Qt6Core.pc
 tui_meson_project(tuiwidgets LIBS libtuiwidgets-qt6.a ARGS -Dqt=qt6 -Dsystem-posixsignalmanager=enabled

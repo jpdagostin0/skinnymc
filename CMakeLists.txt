@@ -290,6 +290,16 @@ set(Launcher_BUILD_TIMESTAMP "${TODAY}")
 
 ################################ 3rd Party Libs ################################
 
+# One self-contained executable: every library linked in, libc included (meant for musl, see scripts/build-musl.sh).
+# Set before any package is found so that all of them pick their static libraries.
+option(Launcher_STATIC_BUILD "Link everything statically, including the C library" OFF)
+if(Launcher_STATIC_BUILD)
+    set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
+    set(ZLIB_USE_STATIC_LIBS ON)
+    set(OPENSSL_USE_STATIC_LIBS ON)
+    add_link_options(-static)
+endif()
+
 # Find the required Qt parts
 if(Launcher_QT_VERSION_MAJOR EQUAL 6)
     set(QT_VERSION_MAJOR 6)
@@ -322,19 +332,34 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig REQUIRED)
 endif()
 
-# Find libarchive through CMake packages, mainly for vcpkg
-find_package(LibArchive)
-# CMake packages aren't available in most distributions of libarchive, so fallback to pkg-config
-if(NOT LibArchive_FOUND)
+if(Launcher_STATIC_BUILD)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(libarchive REQUIRED IMPORTED_TARGET libarchive)
-endif()
+    # with all the compression libraries libarchive.a needs
+    pkg_check_modules(libarchive REQUIRED libarchive)
+    add_library(StaticLibArchive INTERFACE)
+    target_include_directories(StaticLibArchive INTERFACE ${libarchive_STATIC_INCLUDE_DIRS})
+    target_link_directories(StaticLibArchive INTERFACE ${libarchive_STATIC_LIBRARY_DIRS})
+    target_link_libraries(StaticLibArchive INTERFACE ${libarchive_STATIC_LIBRARIES})
+    # toml++ as headers only: distributions ship it as a shared library
+    pkg_check_modules(tomlplusplus REQUIRED tomlplusplus>=3.2.0)
+    add_library(StaticTomlPlusPlus INTERFACE)
+    target_include_directories(StaticTomlPlusPlus INTERFACE ${tomlplusplus_INCLUDE_DIRS})
+    target_compile_definitions(StaticTomlPlusPlus INTERFACE TOML_HEADER_ONLY=1)
+else()
+    # Find libarchive through CMake packages, mainly for vcpkg
+    find_package(LibArchive)
+    # CMake packages aren't available in most distributions of libarchive, so fallback to pkg-config
+    if(NOT LibArchive_FOUND)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(libarchive REQUIRED IMPORTED_TARGET libarchive)
+    endif()
 
-find_package(tomlplusplus 3.2.0)
-# fallback to pkgconfig, important especially as many distros package toml++ built with meson
-if(NOT tomlplusplus_FOUND)
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(tomlplusplus REQUIRED IMPORTED_TARGET tomlplusplus>=3.2.0)
+    find_package(tomlplusplus 3.2.0)
+    # fallback to pkgconfig, important especially as many distros package toml++ built with meson
+    if(NOT tomlplusplus_FOUND)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(tomlplusplus REQUIRED IMPORTED_TARGET tomlplusplus>=3.2.0)
+    endif()
 endif()
 
 find_package(ZLIB REQUIRED)

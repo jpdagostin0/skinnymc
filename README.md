@@ -81,8 +81,20 @@ cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=O
 cmake --build build-static
 ```
 
-The result is one ~8.4 MB binary (stripped) that needs no Qt libraries; HTTPS still uses the system's
+The result is one ~10 MB binary (stripped) that needs no Qt libraries; HTTPS still uses the system's
 libssl. Don't add `-ltcg` to the Qt build: LTO across Qt broke regular-expression matching at runtime.
+
+## Fully static build (musl)
+
+```sh
+scripts/build-musl.sh
+```
+
+builds one executable with everything linked in, the C library (musl) and OpenSSL included: it runs on any
+x86_64 Linux, glibc or musl, with nothing installed but Java. Outside Alpine Linux the script sets up an Alpine
+root in `~/.cache/skinnymc-musl` and builds in it with bubblewrap (no root rights needed); in an Alpine
+container it builds directly. The binary ends up in `~/.cache/skinnymc-musl/home/build/skinnymc`. CMake's
+`-DLauncher_STATIC_BUILD=ON` is what makes the link static.
 
 ## License
 
