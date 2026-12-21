@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "content/import/Apply.h"
 
+#include <algorithm>
+
 #include "core/Fs.h"
 #include "core/Zip.h"
 #include "instances/InstanceList.h"

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include <regex>
+#include <algorithm>
 
 #include "content/import/Planners.h"
 #include "core/Json.h"
-#include "core/Log.h"
 #include "meta/Meta.h"
 
 namespace content::imports {

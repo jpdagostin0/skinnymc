@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <algorithm>
+#include <cctype>
 #include <sstream>
 
 #include <toml++/toml.hpp>

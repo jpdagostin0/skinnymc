@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <algorithm>
+
 #include "content/import/Planners.h"
 #include "core/Ini.h"
 #include "core/Zip.h"
