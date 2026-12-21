@@ -45,7 +45,6 @@ class CreateDialog : public Tui::ZDialog {
     std::vector<Meta::Version::Ptr> m_shown;
     std::vector<std::optional<ModLoaderType>> m_loaders;
     QString m_suggested;
-    QHash<QString, std::uint32_t> m_artIds;
 
     VersionArt* m_art;
     QStringListModel* m_versionModel;

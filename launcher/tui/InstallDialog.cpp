@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "tui/InstallDialog.h"
 
-#include <QStringListModel>
 
 #include <algorithm>
 
@@ -18,6 +17,8 @@
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "tasks/ConcurrentTask.h"
+#include "tui/IconList.h"
+#include "tui/ImageCache.h"
 #include "tui/LogView.h"
 #include "tui/Widgets.h"
 
@@ -25,7 +26,7 @@ using Widgets::label;
 using Widgets::row;
 
 InstallDialog::InstallDialog(Tui::ZWidget* parent, MinecraftInstance* instance, ResourceFolderModel* folder, ModPlatform::ResourceType type)
-    : Tui::ZDialog(parent), m_instance(instance), m_folder(folder), m_type(type), m_entries(new QStringListModel(this))
+    : Tui::ZDialog(parent), m_instance(instance), m_folder(folder), m_type(type)
 {
     auto* profile = instance->getPackProfile();
     profile->reload(Net::Mode::Offline);
@@ -40,8 +41,7 @@ InstallDialog::InstallDialog(Tui::ZWidget* parent, MinecraftInstance* instance, 
     m_curseForge->setEnabled(APPLICATION->capabilities() & Application::SupportsFlame);
     auto* searchButton = new Tui::ZButton(Tui::withMarkup, tr("Search"), this);
     searchButton->setDefault(true);
-    m_results = new Tui::ZListView(this);
-    m_results->setModel(m_entries);
+    m_results = new IconList(this);
     auto* layout = new Tui::ZVBoxLayout();
     layout->setSpacing(1);
     layout->add(row({ label(this, tr("<m>S</m>earch"), m_query), m_query, m_curseForge, searchButton }));
@@ -49,9 +49,13 @@ InstallDialog::InstallDialog(Tui::ZWidget* parent, MinecraftInstance* instance, 
     layout->addWidget(new Tui::ZLabel(tr("Enter in the list installs the newest file that fits (with its dependencies)."), this));
     setLayout(layout);
 
-    connect(searchButton, &Tui::ZButton::clicked, this, &InstallDialog::search);
+    connect(searchButton, &Tui::ZButton::clicked, this, [this] {
+        search();
+        m_results->setFocus();
+    });
     connect(m_curseForge, &Tui::ZCheckBox::stateChanged, this, &InstallDialog::search);
-    connect(m_results, &Tui::ZListView::enterPressed, this, &InstallDialog::install);
+    m_results->activated = [this](int) { install(); };
+    connect(ImageCache::instance(), &ImageCache::loaded, this, &InstallDialog::showResults);
     m_query->setFocus();
     search();
 }
@@ -73,27 +77,38 @@ void InstallDialog::search()
     }
     auto [job, results] = api().searchProjectsTask(args);
     m_job = job;
-    m_entries->setStringList({ tr("Searching…") });
+    m_packs.clear();
+    m_status = tr("Searching…");
+    showResults();
     connect(job.get(), &Task::finished, this, [this, job, results] {
         if (m_job != job) {
             return;  // a newer search replaced this one
         }
-        m_packs.clear();
-        QStringList entries;
         for (const auto& pack : *results) {
             m_packs << std::make_shared<ModPlatform::IndexedPack>(pack);
-            entries << QString("%1 — %2").arg(pack.name, pack.description.simplified());
         }
-        m_entries->setStringList(job->wasSuccessful() ? (entries.isEmpty() ? QStringList{ tr("Nothing found.") } : entries)
-                                                      : QStringList{ tr("Search failed: %1").arg(job->failReason()) });
-        m_results->setCurrentIndex(m_entries->index(0));
+        m_status = !job->wasSuccessful() ? tr("Search failed: %1").arg(job->failReason()) : m_packs.isEmpty() ? tr("Nothing found.") : QString();
+        m_results->setCurrent(0);
+        showResults();
     });
     job->start();
 }
 
+void InstallDialog::showResults()
+{
+    QList<IconList::Item> items;
+    for (const auto& pack : std::as_const(m_packs)) {
+        items.append({ QString("%1 — %2").arg(pack->name, pack->description.simplified()), ImageCache::instance()->fromUrl(QUrl(pack->logoUrl), 64) });
+    }
+    if (!m_status.isEmpty()) {
+        items = { { m_status } };
+    }
+    m_results->setItems(items);
+}
+
 void InstallDialog::install()
 {
-    const int row = m_results->currentIndex().row();
+    const int row = m_results->current();
     if (row < 0 || row >= m_packs.size()) {
         return;
     }

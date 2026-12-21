@@ -536,6 +536,10 @@ SET(LAUNCHER_SOURCES
     tui/CreateDialog.h
     tui/HeadlessLaunch.cpp
     tui/HeadlessLaunch.h
+    tui/IconList.cpp
+    tui/IconList.h
+    tui/ImageCache.cpp
+    tui/ImageCache.h
     tui/InstanceDialog.cpp
     tui/InstanceDialog.h
     tui/InstallDialog.cpp
@@ -600,6 +604,7 @@ endif()
 
 target_link_libraries(Launcher_logic
     TuiWidgets
+    webpdecoder
     Launcher_murmur2
     nbt++
     ${ZLIB_LIBRARIES}

@@ -35,7 +35,8 @@ cmake --build build
 Dependencies: Qt 6.8+ (Core, Concurrent, Network),
 libarchive, tomlplusplus, zlib, extra-cmake-modules, stb (fetched at configure time if not installed), meson and
 pkg-config, and a JDK 17 for the bundled Java helpers. The terminal interface uses [Tui Widgets](https://tuiwidgets.namepad.de/)
-with termpaint and PosixSignalManager; the build fetches pinned versions and links them statically. They are POSIX
+with termpaint and PosixSignalManager, and libwebp's decoder for icons; the build fetches pinned versions and
+links them statically. They are POSIX
 only, so SkinnyMC builds for Linux, macOS and the BSDs. Newer JDKs reject their `-source 7`; point CMake at JDK 17 with
 `-DJava_JAVAC_EXECUTABLE=/path/to/jdk17/bin/javac` if needed.
 
@@ -50,6 +51,9 @@ Editing an instance (e) has tabs for mods, resource packs, shader packs and sett
 lists, i installs from Modrinth or CurseForge (the newest file that fits, with a mod's dependencies),
 Space or Enter turns the selected file on or off and d deletes it. Settings has the name, memory, Java,
 JVM arguments, the Minecraft version and mod loader, and deleting the instance.
+
+Instances, mods, resource packs and search results have icons: an instance shows its Minecraft version's key
+art, a mod the icon in its jar, a resource pack its pack.png and a search result the project's logo.
 
 Creating an instance: pick a Minecraft version (Alt-V filters, Alt-S shows snapshots), a mod loader
 (its newest compatible version is used) and a name, then Enter. The dialog shows each version's key art:

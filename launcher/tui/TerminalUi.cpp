@@ -4,11 +4,9 @@
 #include <QCollator>
 #include <QCoreApplication>
 #include <QFile>
-#include <QItemSelectionModel>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QStringListModel>
 
 #include <cstdio>
 
@@ -35,8 +33,10 @@
 #include "minecraft/auth/AccountList.h"
 #include "tui/CreateDialog.h"
 #include "tui/HeadlessLaunch.h"
+#include "tui/IconList.h"
 #include "tui/InstanceDialog.h"
 #include "tui/LogView.h"
+#include "tui/VersionArt.h"
 #include "tui/Widgets.h"
 
 namespace {
@@ -54,8 +54,8 @@ Tui::ZColor levelColor(MessageLevel level)
     }
 }
 
-/// "1.20.1, Fabric 0.16.9" from the instance's mmc-pack.json (read directly: the pack profile loads lazily).
-QString describe(MinecraftInstance* instance)
+/// Component versions from the instance's mmc-pack.json (read directly: the pack profile loads lazily).
+QHash<QString, QString> components(MinecraftInstance* instance)
 {
     QHash<QString, QString> versions;
     QFile file(FS::PathCombine(instance->instanceRoot(), "mmc-pack.json"));
@@ -64,6 +64,13 @@ QString describe(MinecraftInstance* instance)
             versions.insert(component.toObject().value("uid").toString(), component.toObject().value("version").toString());
         }
     }
+    return versions;
+}
+
+/// "1.20.1, Fabric 0.16.9"
+QString describe(MinecraftInstance* instance)
+{
+    const auto versions = components(instance);
     QStringList parts{ versions.value("net.minecraft") };
     for (const auto loader : ModLoaderType::all()) {
         if (const auto version = versions.value(loader.componentId().value_or(QString())); !version.isEmpty()) {
@@ -159,9 +166,9 @@ class Root : public Tui::ZRoot {
     void launch(const QString& id);
     void quit();
 
-    QStringListModel* m_model = nullptr;
+    VersionArt* m_art = nullptr;
     QStringList m_ids;
-    Widgets::KeyListView* m_list = nullptr;
+    IconList* m_list = nullptr;
     Tui::ZWindow* m_main = nullptr;
     Tui::ZTextLine* m_info = nullptr;
     Tui::ZTextLine* m_status = nullptr;
@@ -203,11 +210,10 @@ void Root::terminalChanged()
     m_main->setBorderEdges({});
     m_main->setSizePolicyH(Tui::SizePolicy::Expanding);
     m_main->setSizePolicyV(Tui::SizePolicy::Expanding);
-    m_model = new QStringListModel(this);
-    m_list = new Widgets::KeyListView(m_main);
-    m_list->setModel(m_model);
-    m_list->setSizePolicyH(Tui::SizePolicy::Preferred);
-    m_list->setMinimumSize(30, 1);
+    m_art = new VersionArt(this);
+    m_list = new IconList(m_main);
+    m_list->setMinimumSize(32, 1);
+    m_list->setMaximumSize(32, Tui::tuiMaxSize);
     m_info = new Tui::ZTextLine(m_main);
     m_status = new Tui::ZTextLine(m_main);
     m_detail = new Tui::ZVBoxLayout();
@@ -236,7 +242,7 @@ void Root::terminalChanged()
             refreshInstances();
             for (int row = 0; row < m_ids.size(); ++row) {
                 if (APPLICATION->instances()->getInstanceById(m_ids[row])->name() == name) {
-                    m_list->setCurrentIndex(m_model->index(row));
+                    m_list->setCurrent(row);
                 }
             }
         });
@@ -278,8 +284,10 @@ void Root::terminalChanged()
     command("AddAccount", "o", [this] { askForAccount({}); });
     command("Quit", "q", [this] { quit(); });
 
-    connect(m_list, &Tui::ZListView::enterPressed, this, [this] { launch(selectedId()); });
-    connect(m_list->selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { showSelected(); });
+    m_list->activated = [this](int) { launch(selectedId()); };
+    m_list->currentChanged = [this](int) { showSelected(); };
+    // instance icons are their Minecraft version's key art
+    connect(m_art, &VersionArt::loaded, this, [this] { refreshInstances(); });
     auto* instances = APPLICATION->instances();
     connect(instances, &QAbstractItemModel::rowsInserted, this, [this] { refreshInstances(); });
     connect(instances, &QAbstractItemModel::rowsRemoved, this, [this] { refreshInstances(); });
@@ -294,7 +302,7 @@ void Root::terminalChanged()
 
 QString Root::selectedId() const
 {
-    return m_ids.value(m_list->currentIndex().row());
+    return m_ids.value(m_list->current());
 }
 
 void Root::refreshInstances()
@@ -309,11 +317,12 @@ void Root::refreshInstances()
     collator.setNumericMode(true);
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     std::ranges::sort(instances, [&](auto* a, auto* b) { return collator.compare(a->name(), b->name()) < 0; });
-    QStringList names;
+    QList<IconList::Item> items;
     m_ids.clear();
     for (auto* instance : instances) {
         m_ids << instance->id();
-        names << QString("%1 %2").arg(m_launches.contains(instance->id()) ? "▶" : " ", instance->name());
+        const QString name = QString("%1 %2").arg(m_launches.contains(instance->id()) ? "▶" : " ", instance->name());
+        items.append({ name, m_art->picture(components(instance).value("net.minecraft"), 64) });
         if (!m_logs.contains(instance->id())) {
             auto* log = new LogView(m_main);
             log->add(tr("No log yet. Press Enter to launch."), Tui::TerminalColor::darkGray);
@@ -322,9 +331,9 @@ void Root::refreshInstances()
             m_logs.insert(instance->id(), log);
         }
     }
-    m_model->setStringList(names);
+    m_list->setItems(items);
     m_main->setWindowTitle(tr("%n instance(s)", nullptr, static_cast<int>(m_ids.size())));
-    m_list->setCurrentIndex(m_model->index(std::max(0, static_cast<int>(m_ids.indexOf(current)))));
+    m_list->setCurrent(std::max(0, static_cast<int>(m_ids.indexOf(current))));
     showSelected();
 }
 

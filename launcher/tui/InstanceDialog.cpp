@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "tui/InstanceDialog.h"
 
-#include <QItemSelectionModel>
-#include <QStringListModel>
+#include <QFile>
+#include <QFileInfo>
 
 #include <Tui/ZButton.h>
 #include <Tui/ZEvent.h>
@@ -11,13 +11,19 @@
 #include <Tui/ZVBoxLayout.h>
 
 #include "Application.h"
+#include "FileSystem.h"
 #include "InstanceList.h"
+#include "archive/ArchiveReader.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "minecraft/mod/ResourcePack.h"
 #include "minecraft/mod/ResourcePackFolderModel.h"
 #include "minecraft/mod/ShaderPackFolderModel.h"
 #include "settings/SettingsObject.h"
 #include "tui/CreateDialog.h"
+#include "tui/IconList.h"
+#include "tui/ImageCache.h"
 #include "tui/InstallDialog.h"
 #include "tui/Widgets.h"
 
@@ -26,24 +32,50 @@ using Widgets::row;
 
 namespace {
 
+/// A mod's icon from its jar, or a resource pack's pack.png.
+const TerminalImage::Picture* iconOf(const Resource& resource)
+{
+    QString entry;
+    if (const auto* mod = dynamic_cast<const Mod*>(&resource)) {
+        entry = mod->details().icon_file;
+    } else if (dynamic_cast<const ResourcePack*>(&resource)) {
+        entry = "pack.png";
+    }
+    const QFileInfo file = resource.fileinfo();
+    if (entry.isEmpty()) {
+        return nullptr;
+    }
+    const QString key = QString("%1|%2|%3").arg(file.absoluteFilePath(), entry).arg(file.lastModified().toMSecsSinceEpoch());
+    return ImageCache::instance()->fromFile(
+        key,
+        [path = file.absoluteFilePath(), isDir = file.isDir(), entry] {
+            if (isDir) {
+                QFile icon(FS::PathCombine(path, entry));
+                return icon.open(QIODevice::ReadOnly) ? icon.readAll() : QByteArray();
+            }
+            return MMCZip::ArchiveReader(path).readFile(entry).value_or(QByteArray());
+        },
+        64);
+}
+
 /// The files in one of the instance's resource folders. One page serves all three folders.
-class ResourcePage : public Widgets::KeyListView {
+class ResourcePage : public IconList {
    public:
-    ResourcePage(Tui::ZWidget* parent, MinecraftInstance* instance) : Widgets::KeyListView(parent), m_entries(new QStringListModel(this))
+    ResourcePage(Tui::ZWidget* parent, MinecraftInstance* instance) : IconList(parent)
     {
-        setModel(m_entries);
         auto toggle = [this] {
-            if (const int row = currentIndex().row(); m_model && row < m_model->size()) {
+            if (const int row = current(); m_model && row < m_model->size()) {
                 m_model->setResourceEnabled({ m_model->index(row) }, EnableAction::TOGGLE);
             }
         };
         auto remove = [this] {
-            if (const int row = currentIndex().row(); m_model && row < m_model->size()) {
+            if (const int row = current(); m_model && row < m_model->size()) {
                 Widgets::confirm(this, tr("Delete"), tr("Delete %1?").arg(m_model->at(row).fileinfo().fileName()),
                                  [this, row] { m_model->deleteResources({ m_model->index(row) }); });
             }
         };
-        connect(this, &Tui::ZListView::enterPressed, this, toggle);
+        activated = [toggle](int) { toggle(); };
+        connect(ImageCache::instance(), &ImageCache::loaded, this, [this] { refresh(); });
         onKey("Space", toggle);
         onKey("d", remove);
         onKey("Delete", remove);
@@ -75,20 +107,24 @@ class ResourcePage : public Widgets::KeyListView {
    private:
     void refresh()
     {
-        QStringList entries;
+        if (!m_model) {
+            return;
+        }
+        QList<Item> items;
         for (int i = 0; i < m_model->size(); ++i) {
             const auto& resource = m_model->at(i);
             const QString version = resource.version().isEmpty() ? QString() : "  " + resource.version();
-            entries << QString("[%1] %2%3").arg(resource.enabled() ? "x" : " ", resource.name(), version);
+            items.append({ QString("[%1] %2%3").arg(resource.enabled() ? "x" : " ", resource.name(), version), iconOf(resource) });
         }
-        const int current = currentIndex().row();
-        m_entries->setStringList(entries.isEmpty() ? QStringList{ tr("Nothing here yet. Press i to install something.") } : entries);
-        setCurrentIndex(m_entries->index(std::clamp(current, 0, static_cast<int>(entries.size()) - 1)));
+        if (items.isEmpty()) {
+            items.append({ tr("Nothing here yet. Press i to install something.") });
+        }
+        setItems(items);
     }
 
+   private:
     ResourceFolderModel* m_model = nullptr;
     ModPlatform::ResourceType m_type{};
-    QStringListModel* m_entries;
 };
 
 }  // namespace
@@ -113,7 +149,7 @@ InstanceDialog::InstanceDialog(Tui::ZWidget* parent, MinecraftInstance* instance
     layout->addWidget(m_hint);
     setLayout(layout);
     for (int tab = 0; tab < 4; ++tab) {
-        static_cast<Widgets::KeyListView*>(m_resources)->onKey(QString::number(tab + 1), [this, tab] { showTab(tab); });
+        static_cast<IconList*>(m_resources)->onKey(QString::number(tab + 1), [this, tab] { showTab(tab); });
     }
     showTab(0);
 }

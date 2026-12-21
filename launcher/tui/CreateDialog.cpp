@@ -166,11 +166,7 @@ void CreateDialog::versionChanged()
     suggestName();
 
     const QString name = version ? version->descriptor() : QString();
-    const auto* image = version ? m_art->image(name) : nullptr;
-    if (!m_artIds.contains(name)) {
-        m_artIds.insert(name, static_cast<std::uint32_t>(m_artIds.size() + 1));
-    }
-    m_image->setImage(image, m_artIds.value(name), !version || m_art->missing(name) ? tr("No picture") : tr("Loading picture…"));
+    m_image->setPicture(version ? m_art->picture(name) : nullptr, !version || m_art->missing(name) ? tr("No picture") : tr("Loading picture…"));
 }
 
 void CreateDialog::selectCurrent()

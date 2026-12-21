@@ -342,6 +342,19 @@ find_package(ZLIB REQUIRED)
 # Terminal interface
 include(TuiWidgets)
 
+# libwebp's decoder, for mod logos (most on Modrinth are WebP). Built statically.
+set(WEBP_BUILD_ANIM_UTILS OFF CACHE BOOL "" FORCE)
+foreach(tool CWEBP DWEBP GIF2WEBP IMG2WEBP VWEBP WEBPINFO LIBWEBPMUX WEBPMUX EXTRAS)
+    set(WEBP_BUILD_${tool} OFF CACHE BOOL "" FORCE)
+endforeach()
+include(FetchContent)
+FetchContent_Declare(libwebp GIT_REPOSITORY https://github.com/webmproject/libwebp.git
+    GIT_TAG v1.6.0 EXCLUDE_FROM_ALL SYSTEM)
+set(BUILD_SHARED_LIBS_SAVED "${BUILD_SHARED_LIBS}")
+set(BUILD_SHARED_LIBS OFF)
+FetchContent_MakeAvailable(libwebp)
+set(BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS_SAVED}")
+
 # stb_image decodes the version pictures in the terminal interface. Use a system copy if there is one.
 find_path(STB_INCLUDE_DIR stb_image.h PATH_SUFFIXES stb)
 if(NOT STB_INCLUDE_DIR)

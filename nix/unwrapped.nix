@@ -58,6 +58,12 @@ let
     rev = "37cb81f94b95d5797415d4c3b0dd575f2ac4e686";
     hash = "sha256-DN/Ky5SvrOdGgXDICTb1vlgAaHO+rln6LXAlkoVKywA=";
   };
+  libwebp = fetchFromGitHub {
+    owner = "webmproject";
+    repo = "libwebp";
+    rev = "v1.6.0";
+    hash = "sha256-7i4fGBTsTjAkBzCjVqXqX4n22j6dLgF/0mz4ajNA45U=";
+  };
 in
 
 stdenv.mkDerivation {
@@ -110,6 +116,7 @@ stdenv.mkDerivation {
     (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_TERMPAINT" "${termpaint}")
     (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_POSIXSIGNALMANAGER" "${posixsignalmanager}")
     (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_TUIWIDGETS" "${tuiwidgets}")
+    (lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_LIBWEBP" "${libwebp}")
   ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     # we wrap our binary manually

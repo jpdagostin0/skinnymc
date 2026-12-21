@@ -4,7 +4,6 @@
 #include <QObject>
 
 #include <Tui/ZButton.h>
-#include <Tui/ZEvent.h>
 #include <Tui/ZVBoxLayout.h>
 
 namespace Widgets {
@@ -70,22 +69,6 @@ Tui::ZLabel* label(Tui::ZWidget* parent, const QString& markup, Tui::ZWidget* bu
     auto* label = new Tui::ZLabel(Tui::withMarkup, markup, parent);
     label->setBuddy(buddy);
     return label;
-}
-
-void KeyListView::keyEvent(Tui::ZKeyEvent* event)
-{
-    QString name = event->text();
-    if (event->key() == Tui::Key_Delete) {
-        name = "Delete";
-    } else if (name == " ") {
-        name = "Space";
-    }
-    const bool plain = event->modifiers() == 0 || event->modifiers() == Tui::ShiftModifier;
-    if (const auto it = m_keys.constFind(name); plain && it != m_keys.cend()) {
-        (*it)();
-        return;
-    }
-    Tui::ZListView::keyEvent(event);
 }
 
 }  // namespace Widgets
