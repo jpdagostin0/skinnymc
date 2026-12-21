@@ -16,6 +16,7 @@
 #include "tui/Dialogs.h"
 #include "tui/Image.h"
 #include "tui/JobView.h"
+#include "tui/LogView.h"
 #include "tui/Kitty.h"
 #include "tui/MainView.h"
 #include "tui/ResourcePage.h"
@@ -219,6 +220,25 @@ TEST_CASE("tui global settings and dialogs render")
     CHECK(shot("settings", tui::settingsView(nullptr)).find("Maximum memory (MiB)") != std::string::npos);
     CHECK(shot("confirm", tui::confirmView("Delete x", "Really?", [] {})).find("Yes") != std::string::npos);
     CHECK(shot("prompt", tui::promptView("Import", "Path or URL:", "a.mrpack", [](const std::string&) {})).find("a.mrpack") != std::string::npos);
+}
+
+TEST_CASE("tui game log follows the end and scrolls")
+{
+    auto run = std::make_shared<tui::GameRun>();
+    run->status = "Running";
+    for (int i = 0; i < 100; ++i) {
+        run->lines.push_back({ "line " + std::to_string(i), i % 10 == 0 ? core::Level::Error : core::Level::Info });
+    }
+    auto view = tui::logView("x", "1.21.4 Fabric", run);
+    auto screen = shot("log", view);
+    CHECK(screen.find("line 99") != std::string::npos);
+    CHECK(screen.find("line 0\n") == std::string::npos);
+    view->OnEvent(ftxui::Event::Home);
+    screen = shot("log-top", view);
+    CHECK(screen.find("line 0") != std::string::npos);
+    CHECK(screen.find("scrolled") != std::string::npos);
+    view->OnEvent(ftxui::Event::End);
+    CHECK(shot("log-end", view).find("line 99") != std::string::npos);
 }
 
 TEST_CASE("cli colours log levels")

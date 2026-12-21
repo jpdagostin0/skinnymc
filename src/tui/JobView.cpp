@@ -68,13 +68,13 @@ class JobViewImpl : public ComponentBase {
         Element status;
         KeyHints keys;
         if (!m_state->finished) {
-            status = text(m_state->stop.stop_requested() ? "Cancelling…" : "Working…");
+            status = text(m_state->stop.stop_requested() ? " Cancelling…" : " Working…");
             keys = { { "Esc", "cancel" } };
         } else if (m_state->result) {
-            status = text("Done.") | color(Color::Green);
+            status = text(" Done.") | color(Color::Green);
             keys = { { "Enter", "close" } };
         } else {
-            status = paragraph(m_state->result.error()) | color(Color::Red);
+            status = paragraph(" " + m_state->result.error()) | color(Color::Red);
             keys = { { "Enter", "close" } };
         }
         const float ratio = log.total > 0 ? static_cast<float>(log.done) / static_cast<float>(log.total) : (m_state->finished ? 1.F : 0.F);
