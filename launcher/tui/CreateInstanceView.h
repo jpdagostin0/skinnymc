@@ -2,10 +2,12 @@
 #pragma once
 
 #include <QHash>
+#include <QUuid>
 #include <QObject>
 #include <QString>
 
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <optional>
 #include <string>
@@ -62,6 +64,7 @@ class CreateInstanceView : public QObject {
     ftxui::Element renderVersions(ftxui::Element menu);
     ftxui::Element renderArt();
     void setStatus(const QString& text);
+    void log(const QString& line, const QUuid& step = {});
 
     std::function<void()> m_redraw;
     std::function<void(const QString&)> m_notify;
@@ -92,6 +95,12 @@ class CreateInstanceView : public QObject {
 
     std::string m_status;
     float m_progress = -1;
+    struct LogLine {
+        QUuid step;
+        std::string text;
+    };
+    std::deque<LogLine> m_log;
+    QHash<QUuid, QString> m_stepText;
     Task* m_createTask = nullptr;
 
     ftxui::Box m_artBox;

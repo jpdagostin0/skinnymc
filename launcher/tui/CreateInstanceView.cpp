@@ -6,6 +6,7 @@
 
 #include <ftxui/component/event.hpp>
 #include <ftxui/dom/elements.hpp>
+#include <ftxui/screen/terminal.hpp>
 
 #include "Application.h"
 #include "InstanceList.h"
@@ -17,6 +18,8 @@
 using namespace ftxui;
 
 namespace {
+
+constexpr std::size_t s_logLines = 1000;
 
 /// The newest loader version for \a minecraft: recommended ones first, like the old "Custom" page.
 Meta::Version::Ptr pickLoaderVersion(const Meta::VersionList::Ptr& list, const QString& minecraft)
@@ -70,11 +73,18 @@ CreateInstanceView::CreateInstanceView(std::function<void()> redraw, std::functi
     });
 
     auto busy = Renderer([this] {
-        Elements parts{ text(m_status) };
-        if (m_progress >= 0) {
-            parts.push_back(gauge(m_progress) | size(WIDTH, EQUAL, 40));
+        const auto terminal = Terminal::Size();
+        const int width = std::max(40, terminal.dimx - 12);
+        // the log grows with its lines until it fills the screen, then shows the newest ones
+        const int rows = std::clamp(static_cast<int>(m_log.size()), 1, std::max(1, terminal.dimy - 10));
+        Elements lines;
+        for (auto it = m_log.end() - std::min<std::ptrdiff_t>(rows, static_cast<std::ptrdiff_t>(m_log.size())); it != m_log.end(); ++it) {
+            lines.push_back(text(it->text));
         }
-        return window(text(tr(" Creating %1 ").arg(QString::fromStdString(m_name)).toStdString()), vbox(std::move(parts)));
+        Element bar = m_progress >= 0 ? hbox({ gauge(m_progress) | flex, text(" " + std::to_string(std::lround(m_progress * 100)) + "%") })
+                                      : text(tr("Working…").toStdString()) | dim;
+        return window(text(tr(" Creating %1 ").arg(QString::fromStdString(m_name)).toStdString()),
+                      vbox({ bar, separator(), vbox(std::move(lines)) | dim | size(HEIGHT, EQUAL, rows) }) | size(WIDTH, EQUAL, width));
     });
 
     m_component = Container::Tab({ versions, loaders, name, busy }, &m_step);
@@ -228,6 +238,31 @@ void CreateInstanceView::chooseLoader()
     m_loadTask->start();
 }
 
+void CreateInstanceView::log(const QString& line, const QUuid& step)
+{
+    const auto text = line.simplified().toStdString();
+    if (text.empty()) {
+        return;
+    }
+    // a running step (e.g. a download) keeps one line that is updated in place
+    if (!step.isNull()) {
+        const auto it = std::ranges::find_if(m_log, [&step](const LogLine& l) { return l.step == step; });
+        if (it != m_log.end()) {
+            it->text = text;
+            m_redraw();
+            return;
+        }
+    }
+    if (!m_log.empty() && m_log.back().text == text) {
+        return;
+    }
+    m_log.push_back({ step, text });
+    while (m_log.size() > s_logLines) {
+        m_log.pop_front();
+    }
+    m_redraw();
+}
+
 void CreateInstanceView::create()
 {
     const QString name = QString::fromStdString(m_name).trimmed();
@@ -239,9 +274,28 @@ void CreateInstanceView::create()
     m_createTask = APPLICATION->instances()->wrapInstanceTask(task);
     m_step = Busy;
     m_progress = -1;
-    setStatus(tr("Creating instance…"));
+    m_log.clear();
+    m_stepText.clear();
+    log(tr("Creating %1 (Minecraft %2%3)")
+            .arg(name, m_minecraft->descriptor(), m_loaderVersion ? ", " + m_loaderUid + " " + m_loaderVersion->descriptor() : QString()));
 
-    connect(m_createTask, &Task::status, this, [this](const QString& text) { setStatus(text); });
+    // the task's own status is only "Executing task n out of m"; its steps say what is going on
+    connect(m_createTask, &Task::stepProgress, this, [this](const TaskStepProgress& step) {
+        QString line = step.status;
+        if (!step.details.isEmpty() && step.details != step.status) {
+            line += line.isEmpty() ? step.details : ": " + step.details;
+        }
+        if (step.state == TaskStepState::Failed) {
+            line = tr("Failed: %1").arg(line);
+        }
+        if (line.isEmpty() || m_stepText.value(step.uid) == line) {
+            return;
+        }
+        m_stepText.insert(step.uid, line);
+        log(line, step.uid);
+    });
+    connect(m_createTask, &Task::details, this, [this](const QString& text) { log(text); });
+    connect(m_createTask, &Task::warningLogged, this, [this](const QString& text) { log(tr("Warning: %1").arg(text)); });
     connect(m_createTask, &Task::progress, this, [this](qint64 current, qint64 total) {
         m_progress = total > 0 ? static_cast<float>(current) / static_cast<float>(total) : -1;
         m_redraw();
